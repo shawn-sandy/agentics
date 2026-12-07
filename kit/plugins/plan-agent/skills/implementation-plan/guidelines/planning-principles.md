@@ -16,9 +16,9 @@ what a good plan *says*. Apply them to every plan regardless of size.
   would not hold. A criterion that would still pass with the objective unmet
   (a version string, a CHANGELOG line, a README row) is a ship gate, not a
   criterion.
-- Collapse ship gates into one final criterion, worded for this repo as:
-  "Ship gates pass: `bash scripts/verify.sh` exits 0 and
-  `check-plugin-versions.mjs` exits 0." The lead lane's steps still do the
+- Collapse ship gates into one final criterion: "Ship gates pass: the repo's
+  merge gate and version checks exit 0", naming the exact commands from the
+  project's own CLAUDE.md or CI config. The lead lane's steps still do the
   bookkeeping; the criteria list does not repeat it.
 
 ## Every step: what, why, verify

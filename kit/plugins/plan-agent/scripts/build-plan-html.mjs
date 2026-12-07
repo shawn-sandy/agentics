@@ -610,7 +610,9 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
   // /goal judges a stated condition, and the Objective's Done-when clause is
   // that condition; the title only names the plan. Objectives written before
   // the Done-when convention keep the title, so old plans still get a goal.
-  const doneWhen = (s.objective.match(/\bDone when:\s*([\s\S]+)$/) || [])[1];
+  // Last occurrence wins; case, a missing colon and bold/italic markers around
+  // the label (`**Done when:**`) are tolerated so none of them leak or fall back.
+  const doneWhen = (s.objective.match(/[\s\S]*\bdone when\b[*_:]*\s*([\s\S]+)$/i) || [])[1];
   const goalSubject = doneWhen ? doneWhen.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : s.title;
   const goal = `/goal ${goalSubject}. The plan at ${specPath} describes one approach — use it as reference, but optimize for the outcome.${fanOut} ${verifyTail}${goalEnd}`;
   const workflow = wantsWorkflow

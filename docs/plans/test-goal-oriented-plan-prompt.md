@@ -11,7 +11,7 @@ glance: The goal-oriented plans proposal says four prompt edits will turn task-l
 
 ## Objective
 
-Applies the four changes from `docs/proposals/goal-oriented-implementation-plans.md` to the `plan-agent:implementation-plan` prompt and tests whether plans written with the edited prompt lead with an outcome, prove it with outcome-shaped criteria, and still render. Done when the treatment arm beats the control arm on the four appendix metrics and the rubric, every treatment spec renders, and `bash scripts/verify.sh` exits 0.
+A plan reader gets plans that lead with an outcome and prove it with outcome-shaped criteria. Done when: treatment specs beat control on the appendix metrics and rubric, every treatment spec renders, and `bash scripts/verify.sh` exits 0.
 
 ## Context
 

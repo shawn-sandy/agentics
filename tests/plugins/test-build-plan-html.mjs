@@ -547,6 +547,28 @@ ok('goal prompt states the objective\'s Done-when check, falling back to the tit
   assert.ok(legacy.startsWith('/goal Ship a sample feature. The plan at'), legacy.slice(0, 80));
 });
 
+ok('goal prompt takes the last Done-when, so an Objective that quotes the phrase earlier is not garbled', () => {
+  const spec = SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Authors who omit `Done when:` hear about it at render time.\nDone when: rendering such a spec prints a warning and exits 0.'
+  );
+  const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+  const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(goal.startsWith('/goal rendering such a spec prints a warning and exits 0. The plan at'), goal.slice(0, 120));
+});
+
+ok('goal prompt reads a bolded, lowercase, or colon-less Done-when label without leaking markup or falling back', () => {
+  for (const label of ['**Done when:**', 'done when:', 'Done when']) {
+    const spec = SAMPLE_SPEC.replace(
+      'Ship the sample feature end to end.',
+      `Readers keep dark mode on every page. ${label} reloading stays dark.`
+    );
+    const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+    const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+    assert.ok(goal.startsWith('/goal reloading stays dark. The plan at'), `${label}: ${goal.slice(0, 80)}`);
+  }
+});
+
 /* ── Unit: Next Steps section ─────────────────────────────────────── */
 
 const NEXT_STEPS_SPEC = `${SAMPLE_SPEC}
