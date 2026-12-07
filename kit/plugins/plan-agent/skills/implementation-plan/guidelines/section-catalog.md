@@ -17,8 +17,15 @@ rallying statement, not a ticket summary.
 
 ### `## Objective`
 
-One or two sentences summarising the goal — the *what*. Rendered as the
-prominent objective card. Single paragraph; inline text only.
+The outcome: what is true for a user, caller, or maintainer once this ships
+that is not true today, followed by `Done when:` and the one observable check
+that proves it. Two sentences, single paragraph, inline text only. The subject
+is who benefits or what behaves differently, never the artifact being built.
+
+Test it: if only one implementation could satisfy the sentence, it is a task,
+not an objective. Rewrite it until a different reasonable implementation could
+also meet it. The deliverable (skill name, flag, file) belongs in the title
+and the glance.
 
 ### `## Steps`
 
@@ -140,7 +147,9 @@ it always has. With lanes, the declared shape decides:
 
 ### `## Acceptance Criteria`
 
-One bullet per criterion; each a single-line falsifiable statement.
+One bullet per criterion; each a single-line falsifiable statement that
+would fail if the objective's outcome did not hold; repo bookkeeping collapses
+into one ship-gate criterion (see `planning-principles.md`).
 Rendered as interactive checkboxes under the "Definition of done" heading.
 Use checkbox bullets to carry completion state: `- [ ] <criterion>` renders
 unchecked, `- [x] <criterion>` renders checked and advances the progress

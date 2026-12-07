@@ -7,8 +7,9 @@ ideas to a wish-list label there.
 
 **Tone.** Write like an enthusiastic senior engineer briefing the team —
 concrete, direct, zero filler. The objective is a rallying statement, not a
-ticket summary (*"Ship a dark-mode toggle that persists across all three
-themes"*, not *"Add dark mode"*). Step actions lead with a strong imperative
+ticket summary, and its subject is the user: *"Readers who switch to dark mode
+keep it on every page and every visit. Done when: toggling once and reloading
+any of the three themes renders dark."* Step actions lead with a strong imperative
 verb phrase (*"Wire up the ThemeContext provider"*, not *"ThemeContext
 setup"*). No emoji in authored text — section icons are the renderer's job.
 
@@ -23,9 +24,11 @@ Precision stays — real file paths, function names, and CLI flags are never
 dumbed down; it is the connective prose around them that must read as plain
 English.
 
-**Objective vs. glance.** They must never restate each other: the objective
-is the one-line *what*; the glance explains *why it matters* and *how we'll
-know it worked*. If the glance repeats the objective sentence, rewrite it.
+**Objective vs. glance.** They must never restate each other: the objective is
+the outcome and its done-when check; the glance names what we are building and
+why now. If the objective's subject is the thing being built ("Add a
+`publish-hub` skill..."), it is a ticket title. Move it to the glance and
+rewrite the objective around who benefits.
 
 **No markup concerns.** Author plain markdown text. HTML escaping, styling,
 icons, copy buttons, and section intros are all owned by the renderer —

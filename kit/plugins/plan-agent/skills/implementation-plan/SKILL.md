@@ -455,9 +455,11 @@ EOF
    `validate-plan-filename` `PostToolUse` hook
    (`"${CLAUDE_PLUGIN_ROOT}/hooks/validate-plan-filename.py"`).
 
-5. **Align** — After steps are drafted, use `AskUserQuestion` (batched,
-   covering each step) to confirm every step aligns with the objective.
-   This verifies step-to-objective alignment, not overall approval.
+5. **Align**: After steps are drafted, use `AskUserQuestion` (batched) to
+   confirm three things: the Objective states an outcome a different
+   implementation could also meet; each acceptance criterion would fail if
+   that outcome did not hold; and each step names the criterion it moves.
+   List any step that moves no criterion as a candidate to cut.
    **When the spec has lanes, add one lane question to the same batch** —
    "Confirm the lane split" with `multiSelect: true` and one option per
    lane naming its owned paths and its `after:` lanes — so a human confirms

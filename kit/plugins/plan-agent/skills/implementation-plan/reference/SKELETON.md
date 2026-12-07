@@ -2,14 +2,14 @@
 status: todo
 type: <feature|fix|refactor|docs|chore>
 created: YYYY-MM-DD
-glance: <2–3 plain-language sentences on ONE line — why this matters and how we'll know it worked; never restates the objective>
+glance: <2–3 plain-language sentences on ONE line — what we are building and why now; never restates the objective>
 ---
 
 # Plan: <title — a rallying statement, not a ticket summary>
 
 ## Objective
 
-<one or two sentences — the one-line *what*>
+<the outcome — who benefits or what behaves differently once this ships. Done when: <the one observable check that proves it>>
 
 ## Context
 
