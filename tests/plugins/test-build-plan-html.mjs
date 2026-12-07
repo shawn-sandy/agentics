@@ -569,6 +569,34 @@ ok('goal prompt reads a bolded, lowercase, or colon-less Done-when label without
   }
 });
 
+ok('goal prompt falls back to the title for an empty Done-when label or a prose "done when" mid-sentence', () => {
+  // A colon-less label is only a label at the start of a sentence. Mid-sentence
+  // prose ("is done when the table is gone") rendered `/goal the table is gone`,
+  // and a label with nothing after it rendered `/goal :.`.
+  for (const objective of [
+    'Readers keep dark mode on every page. Done when:',
+    'Readers keep dark mode on every page. **Done when:**',
+    'A maintainer knows the migration is done when the old table is gone.',
+  ]) {
+    const spec = SAMPLE_SPEC.replace('Ship the sample feature end to end.', objective);
+    const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+    const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+    assert.ok(goal.startsWith('/goal Ship a sample feature. The plan at'), `${objective}: ${goal.slice(0, 80)}`);
+  }
+});
+
+ok('prompts ask for the evidence behind a failed check, and /goal ends after three failed fix attempts', () => {
+  // Without a cap, a failure the agent can touch but cannot fix kept /goal
+  // running; without the command and its output, "say which" left the user
+  // to re-run the check to learn what happened.
+  for (const name of ['plan-implement', 'plan-goal']) {
+    const p = sampleHtml.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.match(p, /say which[^.]*\bcommand\b[^.]*\bprinted\b/, `${name} asks for the command and its output`);
+  }
+  const goal = sampleHtml.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.match(goal, /\bmet\b[^.]*\bfailed three fix attempts\b[^.]*\bin-progress\b/, 'a stuck check is a third end state in the same sentence');
+});
+
 ok('implement and workflow prompts carry the Done-when check too, and stay unchanged without one', () => {
   // Only /goal stated the outcome; a worker started from the implement or
   // workflow row got the title and "all steps", with no condition to stop on.

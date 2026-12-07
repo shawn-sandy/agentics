@@ -25,10 +25,8 @@ dumbed down; it is the connective prose around them that must read as plain
 English.
 
 **Objective vs. glance.** They must never restate each other: the objective is
-the outcome and its done-when check; the glance names what we are building and
-why now. If the objective's subject is the thing being built ("Add a
-`publish-hub` skill..."), it is a ticket title. Move it to the glance and
-rewrite the objective around who benefits.
+the outcome and its done-when check (`section-catalog.md` has the rules); the
+glance names what we are building and why now.
 
 **No markup concerns.** Author plain markdown text. HTML escaping, styling,
 icons, copy buttons, and section intros are all owned by the renderer —

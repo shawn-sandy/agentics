@@ -219,7 +219,8 @@ Echo the resolved objective and effective flags after Step 0.
   Verification, and Acceptance Criteria; if everything passed, mark
   completion in the spec (`[x]` step markers, `- [x]` criteria,
   `status: completed`) and re-render; a failed check leaves
-  `status: in-progress` and names it. A prompt that says "implement this"
+  `status: in-progress` and names it, with the command that was run and what
+  it printed. A prompt that says "implement this"
   without the gate lets an agent report done on a plan still marked `todo` —
   never emit one.
 
@@ -250,11 +251,12 @@ Echo the resolved objective and effective flags after Step 0.
 - **Goal prompt** — always present: `/goal <condition>. The
   plan at <filepath> describes one approach — use it as reference, but
   optimize for the outcome.` plus the verification gate (same spec
-  `<filepath>`), then a closing sentence that makes a user-blocked
-  `in-progress` stop count as met, so `/goal` ends instead of looping on a
-  check only the user can unblock. `<condition>` is the text after the
-  Objective's `Done when:`; an Objective without one falls back to the plan
-  title. The implement and workflow prompts carry the same `Done when:`
+  `<filepath>`), then a closing sentence that makes two `in-progress` stops
+  count as met — a check only the user can unblock, and a check that has
+  failed three fix attempts in a row — so `/goal` ends and hands back instead
+  of looping. `<condition>` is the text after the
+  Objective's `Done when:`; an Objective without one, or with nothing after
+  the label, falls back to the plan title. The implement and workflow prompts carry the same `Done when:`
   clause after the title, and omit it when the Objective has none. Emitted as the
   `plan-goal` meta tag and the "Pursue as goal" drawer row with its
   `copyGoal(this)` copy button. When the workflow prompt below is emitted,

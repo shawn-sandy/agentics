@@ -163,7 +163,11 @@ Run everything and confirm it passes.
 `;
 
 /** sha256 of renderUnphased() under the current renderer. Regenerate only for
- * a deliberate shell change. Re-derived 2026-10-13 for the goal prompt's
+ * a deliberate shell change. Re-derived 2026-12-07 for the verify tail and the
+ * goal end states: every prompt now asks a failed check for the command that
+ * was run and what it printed, and /goal counts three failed fix attempts as
+ * a met in-progress stop.
+ * Previously re-derived 2026-10-13 for the goal prompt's
  * end-state sentence: the plan-goal meta tag and the #goal-cmd row, which
  * every rendered plan carries, now count a user-blocked in-progress stop as met.
  * Previously re-derived 2026-09-12 for the goal prompt lead-in
@@ -176,7 +180,7 @@ Run everything and confirm it passes.
  * Previously re-derived 2026-09-02 for the plan-document polish (eyebrow
  * removed, browser-surface theming, tabular figures, compositor-driven scroll
  * rail, objective-card side-tab removed, 44px hit areas, square theme toggle). */
-const BASELINE_SHA256 = '58cbab89bf07921424739ede4e1e4484e058db301719d145846f2d8b605b85b6';
+const BASELINE_SHA256 = '9abdde8adc68ee7a6048d7eba37acfb15f8a71f1b4d7b520391019a2f89a8be4';
 
 const render = (parsed, stem) =>
   renderPlanHtml(parsed, {
