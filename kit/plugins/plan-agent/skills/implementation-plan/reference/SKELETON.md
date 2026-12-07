@@ -2,14 +2,14 @@
 status: todo
 type: <feature|fix|refactor|docs|chore>
 created: YYYY-MM-DD
-glance: <2–3 plain-language sentences on ONE line — why this matters and how we'll know it worked; never restates the objective>
+glance: <2–3 plain-language sentences on ONE line — what we are building and why now; never restates the objective>
 ---
 
 # Plan: <title — a rallying statement, not a ticket summary>
 
 ## Objective
 
-<one or two sentences — the one-line *what*>
+<the outcome — who benefits or what behaves differently once this ships. Done when: <the one observable check that proves it>>
 
 ## Context
 
@@ -33,7 +33,7 @@ the shared files and runs last in the main session.>
 
 ### Lane: <name-a> (owns: <path-or-glob>, <path-or-glob>)
 
-1. <action naming real files/commands> Why: <reason a newcomer understands> Verify: <command or state that confirms this step worked>.
+1. <the increment this step delivers, naming the file or command it centres on> Why: <the acceptance criterion this moves, in its words, plus the reason a newcomer needs> Verify: <a command and its expected result, or the behaviour that proves the increment>.
 2. <action> Why: <reason> Verify: <how to confirm — the lane's last Verify proves the lane on its own>.
 
 ### Lane: <name-b> (owns: <path-or-glob>; after: <name-a>)
@@ -47,12 +47,12 @@ the shared files and runs last in the main session.>
 ## Tests
 
 Tier <1 — This plan changes application code|2 — This plan doesn't change application code>
-- Objective: <what the hero test proves>. File: <test path>; Type: <mock|smoke>; Asserts: <the plan's objective is accomplished in the running app>; Run: <test runner command>
+- Objective: <what the hero test proves>. File: <test path>; Type: <mock|smoke>; Asserts: <the Objective's Done-when check, restated>; Run: <test runner command>
 - Unit: <what it covers>. File: <test path>; Targets: <function/module>; Key cases: <scenarios>
 
 ## Acceptance Criteria
 
-- [ ] <falsifiable condition that must be true for this plan to be done>
+- [ ] <falsifiable result a caller or user observes, which fails if the objective's outcome does not hold>
 - [ ] <another condition — flip to [x] only when verified during implementation>
 
 ## Verification

@@ -143,7 +143,7 @@ The skill enforces the full Steps 1–8 workflow:
 2. **Create** — places the plan in the right directory with a `verb-target.html` filename
 3. **Frontmatter** — writes HTML `<meta>` tags: `plan-status`, `plan-type`, `plan-created`, `plan-repo`, `plan-file`, `plan-path`
 4. **Rename** — ensures the filename is meaningful before committing
-5. **Align** — confirms each step matches the objective (skipped with `--quick`)
+5. **Align** — confirms another implementation could meet the objective, each criterion fails without the outcome, and each step names the criterion it moves; steps that move none are flagged to cut (skipped with `--quick`)
 5b. **Interview** — structured interview to stress-test the plan (skipped with `--quick` or `--no-interview`)
 6. **Commit** — commits the plan alongside related changes
 7. **Publish** — renders the plan to the scratchpad, publishes it as a claude.ai artifact, writes the URL back to the spec as `artifact-url:`, and reports the link. With `--file`, also writes and commits `<stem>.html` beside the spec. Falls back to file delivery if publishing is unavailable

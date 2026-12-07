@@ -531,6 +531,120 @@ ok('goal prompt counts a user-blocked stop as met, so /goal cannot loop on it', 
   assert.match(goal, /\bblocked on\b[^.]*\buser\b/, 'the in-progress end state is limited to user-only blockers');
 });
 
+ok('goal prompt states the objective\'s Done-when check, falling back to the title without one', () => {
+  // /goal re-prompts until a stated condition is met, and the Objective's
+  // Done-when clause is that condition. The title is only a name for the plan.
+  const spec = SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Readers get the sample feature on every page.\nDone when: `npm test` exits 0 and the page shows the feature.'
+  );
+  const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+  const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(goal.startsWith('/goal `npm test` exits 0 and the page shows the feature. The plan at docs/plans/sample.md'), goal.slice(0, 120));
+  assert.ok(!goal.includes('Ship a sample feature'), 'the title is not the goal when a Done-when exists');
+  // A legacy objective with no Done-when keeps the title, so old plans still render a goal.
+  const legacy = sampleHtml.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(legacy.startsWith('/goal Ship a sample feature. The plan at'), legacy.slice(0, 80));
+});
+
+ok('goal prompt takes the last Done-when, so an Objective that quotes the phrase earlier is not garbled', () => {
+  const spec = SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Authors who omit `Done when:` hear about it at render time.\nDone when: rendering such a spec prints a warning and exits 0.'
+  );
+  const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+  const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(goal.startsWith('/goal rendering such a spec prints a warning and exits 0. The plan at'), goal.slice(0, 120));
+});
+
+ok('goal prompt reads a bolded, lowercase, or colon-less Done-when label without leaking markup or falling back', () => {
+  for (const label of ['**Done when:**', 'done when:', 'Done when']) {
+    const spec = SAMPLE_SPEC.replace(
+      'Ship the sample feature end to end.',
+      `Readers keep dark mode on every page. ${label} reloading stays dark.`
+    );
+    const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+    const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+    assert.ok(goal.startsWith('/goal reloading stays dark. The plan at'), `${label}: ${goal.slice(0, 80)}`);
+  }
+});
+
+ok('goal prompt falls back to the title for an empty Done-when label or a prose "done when" mid-sentence', () => {
+  // A colon-less label is only a label at the start of a sentence. Mid-sentence
+  // prose ("is done when the table is gone") rendered `/goal the table is gone`,
+  // and a label with nothing after it rendered `/goal :.`.
+  for (const objective of [
+    'Readers keep dark mode on every page. Done when:',
+    'Readers keep dark mode on every page. **Done when:**',
+    'A maintainer knows the migration is done when the old table is gone.',
+    // Lines are folded before this point, so a colon-less label after a line
+    // with no full stop is mid-sentence too; the catalog asks for the colon.
+    'Readers keep dark mode\nDone when reloading stays dark',
+  ]) {
+    const spec = SAMPLE_SPEC.replace('Ship the sample feature end to end.', objective);
+    const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+    const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+    assert.ok(goal.startsWith('/goal Ship a sample feature. The plan at'), `${objective}: ${goal.slice(0, 80)}`);
+    const implement = html.match(/<meta name="plan-implement" content="([^"]*)"/)[1];
+    assert.ok(implement.includes('— Ship a sample feature. Verify against'), `no clause leaks into implement for ${objective}: ${implement.slice(0, 140)}`);
+  }
+});
+
+ok('Done-when edge cases: non-ASCII text, a dangling second label, end punctuation, prose inside the clause', () => {
+  // Each row is a real Objective shape the parser got wrong: an ASCII-only
+  // "has a word" guard dropped a non-English check; an empty trailing label
+  // leaked into the clause before it; `?` and `!` were followed by the
+  // template's own full stop.
+  const cases = [
+    ['Readers win. Done when: 完成', '完成'],
+    ['Readers win. Done when: v1.2 ships. Done when:', 'v1.2 ships'],
+    ['Readers win. Done when: v1.2 ships. **Done when:**', 'v1.2 ships'],
+    ['Readers win. Done when: tests pass?', 'tests pass'],
+    ['Readers win. Done when: it works!..', 'it works'],
+    ['Readers win. Done when: the result is **bold**', 'the result is **bold**'],
+    ['Readers win. Done when: the job is done when the queue is empty', 'the job is done when the queue is empty'],
+  ];
+  for (const [objective, want] of cases) {
+    const parsed = parseSpecMarkdown(SAMPLE_SPEC.replace('Ship the sample feature end to end.', objective));
+    parsed.metadata.workflow = 'always';
+    const html = renderPlanHtml(parsed, { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+    const meta = (name) => html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.ok(meta('plan-goal').startsWith(`/goal ${want}. The plan at`), `${JSON.stringify(objective)}: ${meta('plan-goal').slice(0, 70)}`);
+    for (const name of ['plan-implement', 'plan-workflow']) {
+      assert.ok(meta(name).includes(`— Ship a sample feature. Done when: ${want}. `), `${name} ${JSON.stringify(objective)}: ${meta(name).slice(0, 140)}`);
+    }
+  }
+});
+
+ok('prompts ask for the evidence behind a failed check, and /goal ends after three failed fix attempts', () => {
+  // Without a cap, a failure the agent can touch but cannot fix kept /goal
+  // running; without the command and its output, "say which" left the user
+  // to re-run the check to learn what happened.
+  for (const name of ['plan-implement', 'plan-goal']) {
+    const p = sampleHtml.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.match(p, /say which[^.]*\bcommand\b[^.]*\bprinted\b/, `${name} asks for the command and its output`);
+  }
+  const goal = sampleHtml.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.match(goal, /\bmet\b[^.]*\bfailed three fix attempts\b[^.]*\bin-progress\b/, 'a stuck check is a third end state in the same sentence');
+});
+
+ok('implement and workflow prompts carry the Done-when check too, and stay unchanged without one', () => {
+  // Only /goal stated the outcome; a worker started from the implement or
+  // workflow row got the title and "all steps", with no condition to stop on.
+  const parsed = parseSpecMarkdown(SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Readers get the sample feature on every page. Done when: the page shows the feature.'
+  ));
+  parsed.metadata.workflow = 'always';
+  const html = renderPlanHtml(parsed, { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+  for (const name of ['plan-implement', 'plan-workflow']) {
+    const p = html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.ok(p.includes('— Ship a sample feature. Done when: the page shows the feature. '), `${name}: ${p.slice(0, 160)}`);
+  }
+  const legacy = sampleHtml.match(/<meta name="plan-implement" content="([^"]*)"/)[1];
+  assert.ok(!/done when/i.test(legacy), 'a plan with no Done-when gets no empty clause');
+});
+
 /* ── Unit: Next Steps section ─────────────────────────────────────── */
 
 const NEXT_STEPS_SPEC = `${SAMPLE_SPEC}

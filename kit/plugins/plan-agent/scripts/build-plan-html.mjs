@@ -569,7 +569,7 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
   const republishClause = artifactUrl
     ? ` This plan is published at ${artifactUrl} — after re-rendering, republish it to that same URL so the shared page matches the spec.`
     : '';
-  const verifyTail = `Verify against the plan's Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in ${specPath} — tick each step's [x] marker and each criterion's - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which.${republishClause}`;
+  const verifyTail = `Verify against the plan's Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in ${specPath} — tick each step's [x] marker and each criterion's - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed.${republishClause}`;
 
   // A root-level path has no directory segment, so bucket every one of them
   // under a single sentinel — otherwise each bare filename counts as its own
@@ -592,7 +592,35 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
     ? wantsAlways || (workflowMode === 'auto' && fileCount >= 4 && dirCount >= 2)
     : wantsAlways || (workflowMode === 'auto' && lanes.length >= 2);
 
-  const implement = `Read and implement all steps in the plan at ${specPath} — ${s.title}. ${verifyTail}`;
+  // /goal judges a stated condition, and the Objective's Done-when clause is
+  // that condition; the title only names the plan. The implement and workflow
+  // prompts keep the title and append the same clause, so a worker started
+  // from either row also has a condition to stop on, not just "all steps". Objectives written before
+  // the Done-when convention keep the title, so old plans still get a goal.
+  // Last occurrence wins; case and bold/italic markers around the label
+  // (`**Done when:**`) are tolerated so none of them leak or fall back. A
+  // missing colon is tolerated only where a sentence starts (the parser folds
+  // the Objective's lines into one, so a line start is not visible here), so prose
+  // such as "is done when the table is gone" is not read as the label. Each
+  // clause ends where the next label starts, so a dangling second label does
+  // not ride along; a clause with no letter or digit in any script falls back
+  // instead of rendering `/goal :.`; end punctuation is dropped because the
+  // prompt templates supply their own full stop.
+  const labels = [...s.objective.matchAll(/\bdone when\b[*_]*(:?)[*_]*\s*/gi)].filter((m) => {
+    const lead = s.objective.slice(0, m.index);
+    return m[1] || /(^|[.!?])[*_\s]*$/.test(lead);
+  });
+  const doneWhen = labels
+    .map((m, i) => s.objective.slice(m.index + m[0].length, labels[i + 1]?.index)
+      // Only a clause cut at a following label can end in that label's own
+      // opening `**`; an uncut clause keeps its markers (`**bold**` stays whole).
+      .replace(labels[i + 1] ? /[*_\s]+$/ : /\s+$/, '')
+      .replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim())
+    .filter((clause) => /[\p{L}\p{N}]/u.test(clause))
+    .pop();
+  const goalSubject = doneWhen || s.title;
+  const outcome = doneWhen ? ` Done when: ${goalSubject}.` : '';
+  const implement = `Read and implement all steps in the plan at ${specPath} — ${s.title}.${outcome} ${verifyTail}`;
   // Same gate as the workflow row: a plan too small to show that row must not
   // license fan-out the page never offers. Trailing license, not a leading
   // directive — "Run a workflow to achieve this goal" would fix the
@@ -605,11 +633,13 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
   // failure branch stops the agent at in-progress, so that stop must also count
   // as met — otherwise a check only the user can unblock (a denied permission,
   // a hosted migration) loops "not met" every turn until /goal clear. Limited
-  // to user-only blockers so a fixable failure still keeps the goal running.
-  const goalEnd = ' This goal is met in either of two end states: every check passed and the plan is marked completed, or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named.';
-  const goal = `/goal ${s.title}. The plan at ${specPath} describes one approach — use it as reference, but optimize for the outcome.${fanOut} ${verifyTail}${goalEnd}`;
+  // to user-only blockers so a fixable failure still keeps the goal running —
+  // but not forever: a check that fails three fix attempts running is the
+  // point to hand back to the user, so that stop counts as met too.
+  const goalEnd = ' This goal is met in any of three end states: every check passed and the plan is marked completed; or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named; or a check has failed three fix attempts in a row, the plan stays in-progress, and the failure and what was tried are named.';
+  const goal = `/goal ${goalSubject}. The plan at ${specPath} describes one approach — use it as reference, but optimize for the outcome.${fanOut} ${verifyTail}${goalEnd}`;
   const workflow = wantsWorkflow
-    ? `Run a workflow to implement the plan at ${specPath} — ${s.title}. Brief subagents with the plan file at ${specPath}. Reserve a final verification phase for the lead agent, not a subagent. ${verifyTail}`
+    ? `Run a workflow to implement the plan at ${specPath} — ${s.title}.${outcome} Brief subagents with the plan file at ${specPath}. Reserve a final verification phase for the lead agent, not a subagent. ${verifyTail}`
     : '';
 
   const main = [];

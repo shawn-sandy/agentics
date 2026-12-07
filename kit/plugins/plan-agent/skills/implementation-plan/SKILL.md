@@ -219,7 +219,8 @@ Echo the resolved objective and effective flags after Step 0.
   Verification, and Acceptance Criteria; if everything passed, mark
   completion in the spec (`[x]` step markers, `- [x]` criteria,
   `status: completed`) and re-render; a failed check leaves
-  `status: in-progress` and names it. A prompt that says "implement this"
+  `status: in-progress` and names it, with the command that was run and what
+  it printed. A prompt that says "implement this"
   without the gate lets an agent report done on a plan still marked `todo` —
   never emit one.
 
@@ -236,8 +237,8 @@ Echo the resolved objective and effective flags after Step 0.
   richer prompt from live DOM; `copyGoal()` and `copyWorkflow()` copy this
   tail verbatim, so anything dropped here is dropped on two of three paths.
 - **Implement prompt** —
-  `Read and implement all steps in the plan at <filepath> — <objective>.`
-  plus the verification gate, rendered as the single visible call-to-action
+  `Read and implement all steps in the plan at <filepath> — <title>. Done
+  when: <condition>.` plus the verification gate, rendered as the single visible call-to-action
   row and the `plan-implement` meta tag. `<filepath>` is the **markdown
   spec's** relative path, not the HTML's — an implementing agent reads the
   ~5–10 KB spec instead of the 60–120 KB rendered page, and updates
@@ -247,12 +248,16 @@ Echo the resolved objective and effective flags after Step 0.
   spec, run the plan's Verification and Tests end-to-end to confirm the
   objective actually works, set `status: completed`, then re-render the sibling HTML so it shows
   every step and criterion complete — never hand-edit the HTML.
-- **Goal prompt** — always present: `/goal <objective>. The
+- **Goal prompt** — always present: `/goal <condition>. The
   plan at <filepath> describes one approach — use it as reference, but
   optimize for the outcome.` plus the verification gate (same spec
-  `<filepath>`), then a closing sentence that makes a user-blocked
-  `in-progress` stop count as met, so `/goal` ends instead of looping on a
-  check only the user can unblock. Emitted as the
+  `<filepath>`), then a closing sentence that makes two `in-progress` stops
+  count as met — a check only the user can unblock, and a check that has
+  failed three fix attempts in a row — so `/goal` ends and hands back instead
+  of looping. `<condition>` is the text after the
+  Objective's `Done when:`; an Objective without one, or with nothing after
+  the label, falls back to the plan title. The implement and workflow prompts carry the same `Done when:`
+  clause after the title, and omit it when the Objective has none. Emitted as the
   `plan-goal` meta tag and the "Pursue as goal" drawer row with its
   `copyGoal(this)` copy button. When the workflow prompt below is emitted,
   the sentence `Fan out across parallel subagents where that serves the
@@ -263,7 +268,7 @@ Echo the resolved objective and effective flags after Step 0.
   the outcome grants, never as a leading directive, so the prompt does not
   fix a decomposition before the agent may judge the plan's own to be wrong.
 - **Workflow prompt** — `Run a workflow to implement the plan at <filepath>
-  — <objective>. Brief subagents with the plan file at <filepath>. Reserve a
+  — <title>. Done when: <condition>. Brief subagents with the plan file at <filepath>. Reserve a
   final verification phase for the lead agent, not a subagent.` plus the
   verification gate (same
   spec `<filepath>` — every subagent briefed with the compact spec). Emitted
@@ -455,9 +460,12 @@ EOF
    `validate-plan-filename` `PostToolUse` hook
    (`"${CLAUDE_PLUGIN_ROOT}/hooks/validate-plan-filename.py"`).
 
-5. **Align** — After steps are drafted, use `AskUserQuestion` (batched,
-   covering each step) to confirm every step aligns with the objective.
-   This verifies step-to-objective alignment, not overall approval.
+5. **Align**: After steps are drafted, use `AskUserQuestion` (batched) to
+   confirm four things: the Objective states an outcome a different
+   implementation could also meet; each acceptance criterion would fail if
+   that outcome did not hold; no criterion names a file, flag, or function
+   the Objective does not require; and each step names the criterion it moves.
+   List any step that moves no criterion as a candidate to cut.
    **When the spec has lanes, add one lane question to the same batch** —
    "Confirm the lane split" with `multiSelect: true` and one option per
    lane naming its owned paths and its `after:` lanes — so a human confirms
@@ -511,8 +519,9 @@ EOF
    application source files; Tier 2 otherwise — the `type:` key is
    irrelevant). Author the tier line and test bullets per
    `section-catalog.md`: the objective-verification test always first
-   (File / Type / Asserts / Run — it must assert the plan's stated
-   objective is accomplished in the running application), then whichever of
+   (File / Type / Asserts / Run — its Asserts restates the Objective's
+   `Done when:` check, exercised in the running application or command),
+   then whichever of
    unit/integration/E2E the steps warrant (Tier 1 only, never empty stubs).
    Follow test-path conventions detected in Step 0b; default to
    `__tests__/<feature>.<type>.test.ts`. On a red-green-verify plan these

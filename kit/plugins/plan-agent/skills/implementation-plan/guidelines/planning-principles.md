@@ -12,17 +12,36 @@ what a good plan *says*. Apply them to every plan regardless of size.
   proves a criterion, the criterion is not ready — sharpen it or cut it.
 - Criteria describe the *result* from the requester's perspective; steps
   describe the work. Never restate a step as a criterion.
+- Criteria state results, not the route. Name a flag, function, file, or field
+  in a criterion only when the requester asked for that name or another system
+  depends on it; otherwise say what a caller observes. The generated `/goal`
+  prompt tells the implementer the plan is one approach, then requires every
+  criterion to pass, so a criterion only one implementation can pass cancels
+  that latitude. Record the chosen route in `## Decisions`.
+- Each criterion is a consequence of the objective: if it failed, the outcome
+  would not hold. A criterion that would still pass with the objective unmet
+  (a version string, a CHANGELOG line, a README row) is a ship gate, not a
+  criterion.
+- Collapse ship gates into one final criterion: "Ship gates pass: the repo's
+  merge gate and version checks exit 0", naming the exact commands from the
+  project's own CLAUDE.md or CI config. The lead lane's steps still do the
+  bookkeeping; the criteria list does not repeat it.
 
 ## Every step: what, why, verify
 
-- **Action** — one imperative sentence naming real files, functions, or
-  commands. A step that touches "various files" is two or more steps.
-- **Why** — the reason this step exists, phrased for a reader who wasn't in
-  the planning session. If you cannot say why, the step is speculative — cut
-  it.
-- **Verify** — how to confirm *this step* worked before moving on: a command
-  to run, a file state to inspect, an output to compare. Step-local, cheap,
-  immediate.
+- **Action:** one imperative sentence stating the increment this step
+  delivers, naming the files or commands it centres on. Split a step when it
+  delivers two independently checkable increments, not when it touches two
+  files. Do not dictate implementation detail the implementer can decide
+  (exact tool lists, variable names, line-level edits). Record a load-bearing
+  choice in `## Decisions` instead.
+- **Why:** which acceptance criterion this step moves, by its wording, plus
+  the reason a newcomer needs. A step that moves no criterion is speculative.
+  Cut it or add the criterion it serves.
+- **Verify:** the behaviour that proves the increment: a command and its
+  expected result, a rendered output, a test that fails before and passes
+  after. "`grep` confirms X is present" is not a verify unless the deliverable
+  is that text (a rule file, a doc).
 
 ## A lane is a deliverable
 

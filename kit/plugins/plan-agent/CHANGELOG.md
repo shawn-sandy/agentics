@@ -1,5 +1,81 @@
 # Changelog
 
+## 9.23.0 — plans lead with an outcome, not a task list (2026-12-07)
+
+### Changed
+
+- **The Objective is an outcome with a `Done when:` check.** `implementation-plan`
+  used to define the Objective as "the one-line *what*", so plans opened with a
+  ticket title ("Add a `publish-hub` skill...") and the outcome sat in the
+  optional glance. The section catalog, writing style and skeleton now ask for
+  what becomes true for a user, caller or maintainer, plus the one observable
+  check that proves it. The deliverable moves to the title and glance. The
+  check names a behaviour, never a file or test the plan itself creates. The
+  Objective stays within 45 words and names a specific actor (the plan reader,
+  a gallery visitor), never "anyone".
+- **`/goal` states the Done-when check.** The goal prompt used the plan title,
+  so `/goal` received a name rather than a condition it could judge.
+  `build-plan-html.mjs` now builds it from the text after the Objective's
+  last `Done when:`, so an Objective that quotes the phrase earlier is not
+  cut mid-sentence. An Objective without one, which includes every plan written
+  before this release, keeps the title.
+- **Acceptance criteria prove the outcome.** Each criterion must fail if the
+  outcome fails. Version bumps, CHANGELOG lines and README rows collapse into
+  one "Ship gates pass" criterion.
+- **Steps are milestones with behavioural verifies.** A step names the
+  increment it delivers and, in `Why:`, the criterion it moves. A
+  "`grep` confirms X is present" verify is allowed only when the text is the
+  deliverable. The `Why:`/`Verify:` grammar, lanes, phases and `[x]` markers
+  are unchanged.
+- **Align traces steps to criteria to outcome.** Step 5 now asks whether a
+  different implementation could meet the Objective, whether each criterion
+  would fail without the outcome, and which criterion each step moves.
+- **Criteria state results, not the route.** `/goal` tells the implementer the
+  plan is one approach, then requires every criterion to pass. A criterion
+  naming a flag, function or file the requester never asked for cancelled that
+  latitude, so such names now belong in `## Decisions`, and Align checks for
+  them.
+- **The implement and workflow prompts carry the Done-when check.** Both kept
+  the plan title alone, so a worker started from either row had "all steps"
+  and no condition to stop on. They now append `Done when: <check>` after the
+  title; a plan with no Done-when is unchanged.
+- **The objective test asserts the Done-when check.** Its `Asserts` restates
+  the Objective's `Done when:`, so the check is fixed at planning time.
+- **Older wording no longer contradicts the step rules.** The skeleton's step
+  placeholders, the catalog's Steps example, the writing-style "function
+  names" line and the Tier 2 `grep -q` / `test -f` allowance now match the
+  milestone-step and behavioural-verify rules.
+- **A failed check reports its evidence, and `/goal` stops after three failed
+  fix attempts.** Every prompt's verify tail now asks for the command that was
+  run and what it printed. `/goal` gains a third end state: a check that fails
+  three fix attempts in a row leaves the plan `in-progress` and hands back,
+  where it used to keep running until `/goal clear`.
+- **The Done-when clause stands alone.** It is read without the sentence before
+  it, so the catalog asks it to name the command, page or caller in full.
+
+### Fixed
+
+- **An empty or colon-less mid-sentence "done when" no longer becomes the
+  goal.** A label with nothing after it rendered `/goal :.`, and prose such as
+  "is done when the old table is gone" was read as the label. Both now fall
+  back to the plan title; a label without its colon is recognised only at the
+  start of a sentence. A `done when:` written with its colon is still taken as
+  the label wherever it appears.
+- **The Done-when clause is cleaned before it reaches a prompt.** A clause
+  ending in `?` or `!` was followed by the prompt's own full stop, and an
+  empty second label rode along with the clause before it. End punctuation is
+  now dropped and each clause stops where the next label starts. A check
+  written in a non-Latin script is kept.
+
+### Tests
+
+- **`test-build-plan-html.mjs` pins the goal source.** A spec with a
+  Done-when clause gets `/goal <clause>`, and the sample spec without one
+  keeps `/goal <title>`.
+
+Source: `docs/proposals/goal-oriented-implementation-plans.md`. A/B results
+are in `docs/plans/test-goal-oriented-plan-prompt.md`.
+
 ## 9.22.1 — gallery tabs never link to a missing page (2026-11-05)
 
 ### Fixed
