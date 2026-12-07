@@ -19,8 +19,12 @@ rallying statement, not a ticket summary.
 
 The outcome: what is true for a user, caller, or maintainer once this ships
 that is not true today, followed by `Done when:` and the one observable check
-that proves it. Two sentences, single paragraph, inline text only. The subject
-is who benefits or what behaves differently, never the artifact being built.
+that proves it. Two sentences, single paragraph, inline text only, 45 words
+or fewer in all. The subject is who benefits or what behaves differently, never
+the artifact being built. Name that actor specifically (the plan reader, the
+implementing agent, a maintainer running the merge gate, a gallery visitor),
+never "anyone", "users", or "people". Detail that does not fit belongs in
+Context or the acceptance criteria.
 
 Test it: if only one implementation could satisfy the sentence, it is a task,
 not an objective. Rewrite it until a different reasonable implementation could

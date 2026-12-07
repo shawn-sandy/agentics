@@ -52,7 +52,8 @@ Risk: four objectives per arm is a small sample. The numbers are trend markers, 
 7. [x] Extract the `plan-goal` meta tag from each rendered treatment spec and compare it with the control's. Why: the proposal's claim is that `/goal` gets an outcome instead of a task (criterion: downstream goal prompt). Verify: each treatment `plan-goal` content starts `/goal` followed by an outcome sentence with `Done when:`.
 8. [x] Build the `plan-goal` prompt from the text after the Objective's `Done when:` in both renderer copies, keeping the title for objectives without one. Why: step 7 found the renderer used `s.title`, so the downstream goal-prompt criterion could not pass. Verify: the new `test-build-plan-html.mjs` case fails before the change and passes after, and all four treatment specs render a `/goal` that states their Done-when check.
 9. [x] Add to the catalog's Objective entry that the `Done when:` check names a behaviour, never a file or test the plan creates, then re-author the completion-drift treatment spec. Why: one treatment Done-when named its own new test, which the `/goal` condition would inherit (criterion: different implementation could satisfy the Objective). Verify: the re-authored Done-when names no file the plan creates.
-10. [x] Run `bash scripts/verify.sh` and record the result, then commit on this branch. Why: the merge gate must still hold with the edits in (criterion: ship gates pass). Verify: the gate prints its summary and exits 0.
+10. [x] Cap the Objective at 45 words and require a specific actor in the catalog, then re-author all four treatment specs. Why: treatment Objectives ran 63% longer than control and all four opened with "Anyone" (criterion: Objective subject is a user, caller, or behaviour). Verify: re-authored mean length is at or under 45 words and no Objective opens with "Anyone".
+11. [x] Run `bash scripts/verify.sh` and record the result, then commit on this branch. Why: the merge gate must still hold with the edits in (criterion: ship gates pass). Verify: the gate prints its summary and exits 0.
 
 ## Tests
 
@@ -83,6 +84,7 @@ Specs authored on 2026-12-07 by eight fresh subagents, four per arm, from the sa
 | Bookkeeping criteria (keyword) | 113 / 635 (18%) | 5 / 45 (11%) | 1 / 27 (4%) | 4 / 22 (18%) |
 | Presence-style `Verify:` | 95 / 481 (20%) | 4 / 25 (16%) | 5 / 33 (15%) | 2 / 27 (7%) |
 | Objective length, mean words | n/a | n/a | 42.5 | 69.3 |
+| After length and actor rule (step 10) | | | | 44.3 (42, 44, 45, 46); actors: gallery visitor 2, plan reader, reviewer; `Done when:` 4 / 4; presence-style 3 / 27 |
 
 Rubric, scored by one rater (this session), so treat it as a judgment rather than a measurement:
 
@@ -99,4 +101,4 @@ The corpus run reproduces the proposal's verbs and verifies exactly; criteria re
 
 - Bookkeeping criterion not met — the treatment's 4 / 22 is exactly one ship-gate line per plan, which the keyword `version` matches through `check-plugin-versions.mjs`; the control arm had already dropped bookkeeping criteria (1 / 27), so Change 2 shows no gain over a fresh author with the old prompt
 - Downstream goal-prompt criterion met only after a renderer fix — `build-plan-html.mjs` built `/goal ${s.title}`, not the Objective, so Change 1 alone never reached the `plan-goal` meta tag; step 8 now builds it from the Done-when clause, and all four treatment specs render `/goal <their Done-when check>`
-- Regression found — treatment Objectives are 63% longer (69.3 vs 42.5 mean words) and all four open with the same generic subject, "Anyone"; one Done-when named a test file the plan itself creates; after the catalog rule in step 9, a single re-authored completion-drift spec reads "Done when: every plan whose steps and acceptance criteria are all ticked shows as completed in the gallery, and `bash scripts/verify.sh` fails while any such plan still says todo" (one run, so a spot check, not a measurement); the length and "Anyone" issues are not addressed
+- Regression found — treatment Objectives are 63% longer (69.3 vs 42.5 mean words) and all four open with the same generic subject, "Anyone"; one Done-when named a test file the plan itself creates; after the catalog rule in step 9, a single re-authored completion-drift spec reads "Done when: every plan whose steps and acceptance criteria are all ticked shows as completed in the gallery, and `bash scripts/verify.sh` fails while any such plan still says todo" (one run, so a spot check, not a measurement); step 10's length cap and named-actor rule brought the mean to 44.3 words with one spec one word over the cap, and no Objective opens with "Anyone"; three of the four actors come from the catalog's example list, so the examples may be steering the choice
