@@ -45,9 +45,10 @@ Numbered list; every item carries the action, a `Why:` marker, and a
 ```markdown
 ## Steps
 
-1. Wire up the ThemeContext provider in src/App.tsx Why: every component
-   below the root needs access to the active theme Verify: the app renders
-   with the default theme and React DevTools shows the provider.
+1. Wire up the ThemeContext provider in src/App.tsx Why: moves "toggling
+   once and reloading renders dark"; every component below the root reads
+   the theme from here Verify: toggling in the running app flips the root
+   `data-theme` and the choice survives a reload.
 2. <action> Why: <reason> Verify: <how to confirm>.
 ```
 
@@ -235,7 +236,9 @@ names files (almost always); omit only for purely conceptual plans.
 Real application tests that ship with the change — distinct from per-step
 verifies and the Verification section, which are prose assertions. Format: a
 bare tier line, then one bullet per test; the **first bullet is always the
-objective-verification test** (rendered as the highlighted hero card):
+objective-verification test** (rendered as the highlighted hero card). Its
+**Asserts** restates the Objective's `Done when:` check; if it cannot, the
+check is not observable, so rewrite the Objective:
 
 ```markdown
 ## Tests
@@ -250,8 +253,9 @@ application source files — include the objective test plus whichever of
 unit/integration/E2E apply (never empty stubs). **Tier 2** when steps only
 touch docs, plans, or non-runtime metadata — the objective test alone, whose
 **Run** is a plain shell command that exits non-zero when the objective is
-not met (`grep -q '<expected text>' <file>`, `test -f <path>`, a script) —
-there is no test runner, but there is still a command. Every objective test
+not met — there is no test runner, but there is still a command. A presence
+check (`grep -q '<expected text>' <file>`, `test -f <path>`) is acceptable
+only when that text or file is the deliverable. Every objective test
 carries a **Run** command, both tiers; a plan with no runnable completion
 check is not finished being planned. Keep
 the tier line's `Tier 1 — ` / `Tier 2 — ` prefix; tooling matches on it.

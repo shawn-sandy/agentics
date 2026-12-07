@@ -569,6 +569,23 @@ ok('goal prompt reads a bolded, lowercase, or colon-less Done-when label without
   }
 });
 
+ok('implement and workflow prompts carry the Done-when check too, and stay unchanged without one', () => {
+  // Only /goal stated the outcome; a worker started from the implement or
+  // workflow row got the title and "all steps", with no condition to stop on.
+  const parsed = parseSpecMarkdown(SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Readers get the sample feature on every page. Done when: the page shows the feature.'
+  ));
+  parsed.metadata.workflow = 'always';
+  const html = renderPlanHtml(parsed, { fileName: 'sample.html', planPath: 'docs/plans/sample.md', repo: 'sample-repo' });
+  for (const name of ['plan-implement', 'plan-workflow']) {
+    const p = html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.ok(p.includes('— Ship a sample feature. Done when: the page shows the feature. '), `${name}: ${p.slice(0, 160)}`);
+  }
+  const legacy = sampleHtml.match(/<meta name="plan-implement" content="([^"]*)"/)[1];
+  assert.ok(!/done when/i.test(legacy), 'a plan with no Done-when gets no empty clause');
+});
+
 /* ── Unit: Next Steps section ─────────────────────────────────────── */
 
 const NEXT_STEPS_SPEC = `${SAMPLE_SPEC}

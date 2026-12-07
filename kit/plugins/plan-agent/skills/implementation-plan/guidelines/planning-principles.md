@@ -12,6 +12,12 @@ what a good plan *says*. Apply them to every plan regardless of size.
   proves a criterion, the criterion is not ready — sharpen it or cut it.
 - Criteria describe the *result* from the requester's perspective; steps
   describe the work. Never restate a step as a criterion.
+- Criteria state results, not the route. Name a flag, function, file, or field
+  in a criterion only when the requester asked for that name or another system
+  depends on it; otherwise say what a caller observes. The generated `/goal`
+  prompt tells the implementer the plan is one approach, then requires every
+  criterion to pass, so a criterion only one implementation can pass cancels
+  that latitude. Record the chosen route in `## Decisions`.
 - Each criterion is a consequence of the objective: if it failed, the outcome
   would not hold. A criterion that would still pass with the objective unmet
   (a version string, a CHANGELOG line, a README row) is a ship gate, not a
