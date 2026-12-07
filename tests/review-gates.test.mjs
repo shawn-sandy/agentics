@@ -91,7 +91,7 @@ const DEFECT_CLASSES = [
 
 const PR_AGENT = readPlugin('git-agent', 'skills', 'pr-agent', 'SKILL.md');
 const SELF_REVIEW = readPlugin(
-  'git-agent', 'skills', 'ship', 'references', 'self-review.md',
+  'git-agent', 'skills', 'ship-pr', 'references', 'self-review.md',
 );
 
 for (const cls of DEFECT_CLASSES) {

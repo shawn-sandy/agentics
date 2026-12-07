@@ -54,7 +54,7 @@ WRITE_HEAVY=(
   git-agent/skills/merge/SKILL.md
   git-agent/skills/pr-agent/SKILL.md
   git-agent/skills/ship-autonomous/SKILL.md
-  git-agent/skills/ship/SKILL.md
+  git-agent/skills/ship-pr/SKILL.md
   mcp-tools/skills/fix-playwright-mcp/SKILL.md
   plan-agent/skills/build-feature/SKILL.md
   plan-agent/skills/build-proposal/SKILL.md

@@ -83,10 +83,10 @@ for name in agent-commit agent-ship; do
   check "$name is still denied Edit" grep -qE '^disallowedTools:.*\bEdit\b' "$AGENT"
 done
 
-# ship and ship-autonomous ask, then fix, like commit-agent run directly. Their
+# ship-pr and ship-autonomous ask, then fix, like commit-agent run directly. Their
 # cores sit under a word ceiling, so the handling lives in a reference the core
 # points to.
-for skill in ship ship-autonomous; do
+for skill in ship-pr ship-autonomous; do
   DIR="$ROOT/kit/plugins/git-agent/skills/$skill"
   REF="$DIR/references/lint-gate-block.md"
   check "$skill core points to its lint-gate reference" grep -qF 'references/lint-gate-block.md' "$DIR/SKILL.md"
@@ -124,7 +124,7 @@ PY
 )
 check "ship-autonomous reference covers every commit-agent step (missing: ${UNCOVERED:-none})" test -z "$UNCOVERED"
 
-SHIP_LOOP=$(awk '/^## Fix loop/{f=1;next} /^## /{f=0} f' "$ROOT/kit/plugins/git-agent/skills/ship/references/lint-gate-block.md")
+SHIP_LOOP=$(awk '/^## Fix loop/{f=1;next} /^## /{f=0} f' "$ROOT/kit/plugins/git-agent/skills/ship-pr/references/lint-gate-block.md")
 check "ship fix loop stages only the files it edited" stages_only_edits "$SHIP_LOOP"
 
 echo ""

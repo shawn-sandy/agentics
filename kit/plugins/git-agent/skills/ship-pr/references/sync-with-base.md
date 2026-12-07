@@ -1,6 +1,6 @@
 # Sync With Base
 
-Procedure for **Step 4.7: Sync With Base** of `ship`. `pr-agent` carries its
+Procedure for **Step 4.7: Sync With Base** of `ship-pr`. `pr-agent` carries its
 own copy inline (a skill bundles only its own directory); change both together.
 
 A branch cut before other PRs merged can describe behavior that no longer

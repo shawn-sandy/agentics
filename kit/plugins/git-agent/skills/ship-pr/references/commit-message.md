@@ -1,6 +1,6 @@
 # Commit message format
 
-Referenced by Step 3 of `ship`. Format rules only — the instruction to run
+Referenced by Step 3 of `ship-pr`. Format rules only — the instruction to run
 `git diff --staged` and write a message stays in the SKILL.md core.
 
 ## Shape

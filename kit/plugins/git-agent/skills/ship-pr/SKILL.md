@@ -1,5 +1,5 @@
 ---
-name: ship
+name: ship-pr
 description: "Ships changes by staging, committing, pushing, and opening a PR. Supports GitHub and GitLab in a single guided flow. Use when the user asks to ship changes or commit and create a PR."
 allowed-tools: Bash(git *), Bash(gh *), Bash(glab *), Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/extract-plan-issues.sh" *), Read, Edit, Grep, Glob, Agent, AskUserQuestion, ToolSearch, ExitPlanMode
 disable-model-invocation: true

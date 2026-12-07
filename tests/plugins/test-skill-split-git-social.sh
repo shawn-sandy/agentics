@@ -71,7 +71,7 @@ SM=kit/plugins/social-media-tools/skills
 TARGETS="\
 $GA/ship-autonomous/SKILL.md
 $GA/branch-agent/SKILL.md
-$GA/ship/SKILL.md
+$GA/ship-pr/SKILL.md
 $SM/share-explanation/SKILL.md
 $SM/share-session/SKILL.md
 $SM/share-selection/SKILL.md"
@@ -133,7 +133,7 @@ import pathlib, re, sys
 GA = "kit/plugins/git-agent/skills"
 SM = "kit/plugins/social-media-tools/skills"
 TARGETS = [f"{GA}/ship-autonomous/SKILL.md", f"{GA}/branch-agent/SKILL.md",
-           f"{GA}/ship/SKILL.md", f"{SM}/share-explanation/SKILL.md",
+           f"{GA}/ship-pr/SKILL.md", f"{SM}/share-explanation/SKILL.md",
            f"{SM}/share-session/SKILL.md", f"{SM}/share-selection/SKILL.md"]
 
 # Skill-local mentions only, discriminated by CONTEXT rather than by filename.
@@ -191,7 +191,7 @@ EXPECTED = {
   '"Runs the full ship pipeline with verification, CI polling, and bounded autofix. Chains tests, preview, commit, PR, CI poll, and gated merge. Use when asked to autonomously ship or watch CI."',
  f"{GA}/branch-agent/SKILL.md":
   '"Creates a git branch from the latest origin default branch. Auto-names it from uncommitted changes and sets no upstream tracking ref. Use when the user asks to create or start a new branch."',
- f"{GA}/ship/SKILL.md":
+ f"{GA}/ship-pr/SKILL.md":
   '"Ships changes by staging, committing, pushing, and opening a PR. Supports GitHub and GitLab in a single guided flow. Use when the user asks to ship changes or commit and create a PR."',
  f"{SM}/share-explanation/SKILL.md":
   '"Explains how any project file, component, or concept works. Reads source files, synthesizes principles, and generates a social card. Use when the user asks how something works or to explain it."',
@@ -265,14 +265,14 @@ for phrase in \
   "do not commit a red tree"; do
   check_guard "$GA/ship-autonomous/SKILL.md" "$phrase"
 done
-check_guard "$GA/ship/SKILL.md" "Cannot ship from the default branch"
-check_guard "$GA/ship/SKILL.md" "no-verify"
+check_guard "$GA/ship-pr/SKILL.md" "Cannot ship from the default branch"
+check_guard "$GA/ship-pr/SKILL.md" "no-verify"
 # ship's fourth pre-flight stop. The first split moved the STATEMENT of this one
 # into references/platform-clis.md and left only "verify the CLI" in the core —
 # the exact relocation this check exists to catch, and it went unnoticed because
 # no phrase here covered it. The commands, install URLs, and message text stay in
 # the reference; that the stop exists is core.
-check_guard "$GA/ship/SKILL.md" "CLI not available or not authenticated"
+check_guard "$GA/ship-pr/SKILL.md" "CLI not available or not authenticated"
 check_guard "$GA/branch-agent/SKILL.md" "no-track"
 check_guard "$GA/branch-agent/SKILL.md" "Do not retry. Do not force"
 check_guard "$GA/branch-agent/SKILL.md" "detached HEAD"

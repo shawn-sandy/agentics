@@ -4,7 +4,7 @@ description: >
   Background end-to-end ship agent. Stages, commits, pushes, and opens a
   pull/merge request in one autonomous flow (GitHub via gh, GitLab via glab).
   Use when delegating the full ship pipeline to a subagent so the main session
-  can keep working. Mirrors the ship skill but runs as a background
+  can keep working. Mirrors the ship-pr skill but runs as a background
   subagent. Skip if the user wants step-by-step control — dispatch
   agent-commit and agent-pr individually instead.
 tools: Bash, Read, Grep, Glob, ToolSearch, ExitPlanMode
@@ -128,7 +128,7 @@ Other than the check-5 secret stop, this step never blocks the ship. It reports;
 
 **Report every finding in the final summary**, each with file, line, and what breaks. The parent session cannot see this step's reasoning, so an unreported finding is a silently shipped regression. If there are none, report "Self-review: no findings."
 
-The foreground `ship` skill does fix findings before pushing, because a user is present to see the edits. That asymmetry is deliberate — do not mirror the skill's amend step here.
+The foreground `ship-pr` skill does fix findings before pushing, because a user is present to see the edits. That asymmetry is deliberate — do not mirror the skill's amend step here.
 
 ### Step 4.7: Sync With Base
 
@@ -136,7 +136,7 @@ A branch cut before other PRs merged can describe behavior that no longer exists
 
 Reuse the `<base>` Step 4.5 resolved (none → note "Skipping sync: cannot resolve a base branch." and continue to Step 5). Run `git fetch origin <base>`, then `git rev-list --count HEAD..origin/<base>`. `0` → already current; continue to Step 5. Otherwise check whether this branch was ever pushed with `git rev-parse --verify --quiet refs/remotes/origin/<branch>` (`<branch>` from `git branch --show-current`). Not `@{u}`: a worktree branch cut from `origin/<base>` tracks it, so `@{u}` succeeds on a branch never pushed. Non-zero exit (never pushed) → `git rebase origin/<base>`; zero exit (pushed) → `git merge --no-edit origin/<base>`. Rebasing a pushed branch needs a force-push, which you never run.
 
-**Any conflict, CHANGELOG included:** capture `git diff --name-only --diff-filter=U`, run `git rebase --abort` or `git merge --abort`, report the conflicted files verbatim, and **STOP** — the commit stays local and unpushed. You are denied `Edit`, so resolving is the parent session's call; the foreground ship skill resolves CHANGELOG-only conflicts because a user is present.
+**Any conflict, CHANGELOG included:** capture `git diff --name-only --diff-filter=U`, run `git rebase --abort` or `git merge --abort`, report the conflicted files verbatim, and **STOP** — the commit stays local and unpushed. You are denied `Edit`, so resolving is the parent session's call; the foreground ship-pr skill resolves CHANGELOG-only conflicts because a user is present.
 
 ### Step 5: Push
 
@@ -225,7 +225,7 @@ git diff <base>...HEAD --stat
 Closes <url>
 ```
 
-**Worked example** (compact copy of the ship skill's `references/pr-body.md` example — this agent is self-contained and cannot read that file): title `fix(gallery): escape HTML in card titles`; Summary bullets "Escape user-supplied card titles before they are interpolated into gallery HTML" and "Add regression coverage for titles containing `<script>` and `&`"; Changes, one short paragraph naming what broke and the fix; `Closes https://github.com/acme/widgets/issues/482` — only when Step 7.5 returned that URL.
+**Worked example** (compact copy of the ship-pr skill's `references/pr-body.md` example — this agent is self-contained and cannot read that file): title `fix(gallery): escape HTML in card titles`; Summary bullets "Escape user-supplied card titles before they are interpolated into gallery HTML" and "Add regression coverage for titles containing `<script>` and `&`"; Changes, one short paragraph naming what broke and the fix; `Closes https://github.com/acme/widgets/issues/482` — only when Step 7.5 returned that URL.
 
 Omit the `## Linked Issues` section entirely if Step 7.5 found no issue references.
 

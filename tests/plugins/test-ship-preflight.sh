@@ -18,8 +18,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GA="$ROOT/kit/plugins/git-agent"
 SA_PREFLIGHT="$GA/skills/ship-autonomous/references/preflight-and-verify.md"
-SHIP_PREFLIGHT="$GA/skills/ship/references/preflight-guards.md"
-SHIP_CORE="$GA/skills/ship/SKILL.md"
+SHIP_PREFLIGHT="$GA/skills/ship-pr/references/preflight-guards.md"
+SHIP_CORE="$GA/skills/ship-pr/SKILL.md"
 PR_AGENT="$GA/skills/pr-agent/SKILL.md"
 CI_AUTOFIX="$GA/skills/ship-autonomous/references/ci-autofix.md"
 

@@ -2,14 +2,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SKILL="$ROOT/kit/plugins/git-agent/skills/ship/SKILL.md"
+SKILL="$ROOT/kit/plugins/git-agent/skills/ship-pr/SKILL.md"
 # Step 4.5's procedure detail lives in a reference file since git-agent v4.8.0 —
 # the SKILL.md body is paid in full on every trigger, so the checklist a
 # reviewer walks once moved out while the POLICY stayed in the core. The split
 # is why checks 5-7 read this file and checks 2-4/8-10 still read SKILL.md:
 # where the contract lives may change, that it exists somewhere reachable from
 # the core may not. Check 4.5 asserts the reachability.
-SELF_REVIEW="$ROOT/kit/plugins/git-agent/skills/ship/references/self-review.md"
+SELF_REVIEW="$ROOT/kit/plugins/git-agent/skills/ship-pr/references/self-review.md"
 FAILURES=0
 
 echo "=== ship Self-Review Smoke Test ==="
