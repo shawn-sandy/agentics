@@ -24,9 +24,10 @@ with, ends up in the optional `glance:` frontmatter line, if anywhere.
 The most effective fix is to **move the anchor, not the structure**:
 
 1. Redefine the Objective as an observable outcome with a "Done when" clause.
-   This is the highest-leverage change. It costs three text edits and no
-   renderer change, and it repairs the `/goal` prompt, which already says
-   "optimize for the outcome" but is fed a task-shaped objective.
+   This is the highest-leverage change. The plan text needs three edits and
+   no renderer change. Reaching the `/goal` prompt takes one small renderer
+   edit as well: that prompt says "optimize for the outcome" but is built from
+   the plan title, so it never sees the Objective.
 2. Make Acceptance Criteria prove the outcome. Collapse repo bookkeeping
    (version bump, CHANGELOG, README regeneration) into one ship-gate criterion.
 3. Reframe Steps as milestones, each ending in an observable increment, and
@@ -58,10 +59,12 @@ plus the guidelines it loads. The agent writes a Markdown spec that
 | `## Acceptance Criteria` | yes | falsifiable statements, "describe the *result*" |
 | `## Verification` | yes | end-to-end check of the objective |
 
-The renderer then interpolates the Objective into three prompts: implement
-("Read and implement all steps in the plan..."), goal ("`/goal <objective>`...
-use it as reference, but optimize for the outcome"), and an optional workflow
-prompt. `build` walks the steps in order and ticks `[x]` per step.
+The renderer then builds three prompts from the plan **title**, not the
+Objective (`build-plan-html.mjs` lines 595, 610 and 612): implement ("Read and
+implement all steps in the plan..."), goal ("`/goal <title>`... use it as
+reference, but optimize for the outcome"), and an optional workflow prompt.
+`SKILL.md` describes the goal prompt as `/goal <objective>`, which does not
+match the code. `build` walks the steps in order and ticks `[x]` per step.
 
 ### What the corpus shows
 
@@ -122,10 +125,11 @@ Each of these is a sentence the agent is following faithfully:
    step aligns with the objective". With a task-shaped Objective, every step
    trivially aligns. Nothing asks whether the Objective is an outcome or
    whether the criteria would catch a wrong one.
-7. **The goal prompt inherits the problem.** The `/goal` prompt is the
-   outcome-driven path ("optimize for the outcome"), but it interpolates the
-   Objective verbatim. `/goal Add a --all sweep mode to finalize-plan` is a
-   task with a goal label on it.
+7. **The goal prompt never sees the outcome.** The `/goal` prompt is the
+   outcome-driven path ("optimize for the outcome"), but the renderer fills it
+   with the plan title, and `SKILL.md` documents it as `/goal <objective>`.
+   Either way it gets a deliverable name, such as a title like "Add a `--all`
+   sweep mode to finalize-plan", which is a task with a goal label on it.
 
 ## Recommendation
 
@@ -135,7 +139,8 @@ sections.
 
 ### Change 1: Objective = observable outcome + "Done when" (highest leverage)
 
-**Files:** `guidelines/section-catalog.md` (the Objective entry),
+**Files:** `guidelines/section-catalog.md` (the Objective entry, and the
+`glance` sentence under the frontmatter keys),
 `guidelines/writing-style.md` ("Tone" and "Objective vs. glance"),
 `reference/SKELETON.md` (the `## Objective` placeholder and the `glance:`
 comment).
@@ -166,9 +171,19 @@ why now. If the objective's subject is the thing being built ("Add a
 rewrite the objective around who benefits.
 ```
 
+In the catalog's frontmatter notes, replace "the objective is the *what*; the
+glance is *why it matters* and *how we'll know it worked*" with the same split:
+
+```markdown
+`glance` must not restate the objective: the objective is the outcome and its
+done-when check; the glance names what is being built and why now, written for
+someone who wasn't in the planning session.
+```
+
 Replace the tone example with one whose subject is the user: *"Readers who
-switch to dark mode keep it on every page and every visit. Done when: toggling
-once and reloading any of the three themes renders dark."*
+switch to dark mode keep it on every page and every visit. Done when: after
+toggling once, every page in all three themes renders dark both on reload and
+in a new browser session."*
 
 Before/after, from `add-publish-hub-skill.md`:
 
@@ -178,11 +193,20 @@ Before/after, from `add-publish-hub-skill.md`:
   as `hub-artifact-url:` in the spec frontmatter."
 - **After:** "Anyone holding a plan's shared link can open its prototype and
   companion pages from that same link, and the link survives republishing.
-  Done when: publishing a plan with a `prototype:` key twice returns one URL
-  whose page shows the plan and a working prototype."
+  Done when: publishing a plan with a `prototype:` key and a companion page
+  twice returns one URL whose page shows the plan, a working prototype, and
+  the companion page."
 
-The renderer needs no change: the Objective is still one inline paragraph. The
-`/goal` prompt becomes a real goal at no extra cost.
+The renderer parses this without change: the Objective is still one inline
+paragraph. It does not, on its own, fix the `/goal` prompt, because that
+prompt is built from the title (`build-plan-html.mjs` line 610). To carry the
+outcome into `/goal`, also change that line to use the whole Objective, the
+outcome sentence and its `Done when:` check together, falling back to the
+title for older plans whose Objective has no `Done when:`. Passing only the
+check would drop intent the check does not cover. Make the edit in both
+renderer copies, `kit/plugins/plan-agent/scripts/build-plan-html.mjs` and
+`scripts/build-plan-html.mjs`, which are byte-identical today and must stay
+that way. Then correct `SKILL.md`'s `/goal <objective>` description to match.
 
 ### Change 2: Acceptance Criteria prove the outcome; bookkeeping becomes one gate
 
@@ -192,14 +216,17 @@ The renderer needs no change: the Objective is still one inline paragraph. The
 Add to "Make 'done' falsifiable":
 
 ```markdown
-- Each criterion is a consequence of the objective: if it failed, the outcome
-  would not hold. A criterion that would still pass with the objective unmet
-  (a version string, a CHANGELOG line, a README row) is a ship gate, not a
-  criterion.
-- Collapse ship gates into one final criterion, worded for this repo as:
-  "Ship gates pass: `bash scripts/verify.sh` exits 0 and
-  `check-plugin-versions.mjs` exits 0." The lead lane's steps still do the
-  bookkeeping; the criteria list does not repeat it.
+- Together, the criteria prove the objective: if all of them pass, the
+  outcome holds. Each one checks a part of the outcome, so it fails when that
+  part fails, even though it can pass while another part is still unmet. A
+  criterion that checks no part of the outcome (a version string, a CHANGELOG
+  line, a README row) is a ship gate, not an outcome criterion.
+- Collapse ship gates into one final criterion, kept apart from the outcome
+  criteria and worded for this repo as: "Ship gates pass: `bash
+  scripts/verify.sh` exits 0, `check-plugin-versions.mjs` exits 0, and the
+  plugin's CHANGELOG has an entry for the new version." The CHANGELOG clause
+  stays because neither script checks it. The lead lane's steps still do the
+  bookkeeping; the outcome criteria do not repeat it.
 ```
 
 Expected effect: the 18% bookkeeping share drops to one line per plan, and
@@ -240,8 +267,9 @@ Replace the first two sentences with:
 ```markdown
 5. **Align**: After steps are drafted, use `AskUserQuestion` (batched) to
    confirm three things: the Objective states an outcome a different
-   implementation could also meet; each acceptance criterion would fail if
-   that outcome did not hold; and each step names the criterion it moves.
+   implementation could also meet; the outcome criteria together prove that
+   outcome, with the ship gate kept separate; and each step names the
+   criterion it moves.
    List any step that moves no criterion as a candidate to cut.
 ```
 
@@ -257,7 +285,9 @@ not part of this change.
   that they are the only place the plan thinks.
 - **Do not add a separate `## Goal` section.** It would sit beside an
   Objective that keeps describing the deliverable, and the two would drift.
-  Redefine the section that already exists and already feeds the prompts.
+  Redefine the section that already exists. The renderer builds the prompts
+  from the title today, so the Objective reaches `/goal` only through the
+  renderer change described under Change 1.
 - **Do not add metrics/OKR fields.** Most plans in this repo change plugin
   prompts and scripts. A "Done when" check is the right size. A numeric
   target would be invented on most plans.
@@ -272,8 +302,10 @@ not part of this change.
   Mitigation: the mandatory `Done when:` clause has to name an observable
   check. If none can be written, the objective is not ready. That is the same
   bar the principles already set for criteria.
-- **Longer generated prompts.** The Objective is interpolated into three
-  prompts. Keep it to two sentences, which is the current limit.
+- **Longer objectives.** Asking for an outcome plus a `Done when:` check
+  invites longer Objectives. If the `/goal` prompt is switched to the Done-when
+  text, that clause becomes prompt text too. Keep the Objective to two
+  sentences, which is the current limit.
 - **Old plans read differently.** Nothing re-renders them into the new shape,
   and nothing needs to. The change applies to newly authored specs.
   Conversion mode carries existing objectives over as-is, per its
