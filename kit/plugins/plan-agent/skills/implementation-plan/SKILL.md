@@ -247,12 +247,14 @@ Echo the resolved objective and effective flags after Step 0.
   spec, run the plan's Verification and Tests end-to-end to confirm the
   objective actually works, set `status: completed`, then re-render the sibling HTML so it shows
   every step and criterion complete — never hand-edit the HTML.
-- **Goal prompt** — always present: `/goal <objective>. The
+- **Goal prompt** — always present: `/goal <condition>. The
   plan at <filepath> describes one approach — use it as reference, but
   optimize for the outcome.` plus the verification gate (same spec
   `<filepath>`), then a closing sentence that makes a user-blocked
   `in-progress` stop count as met, so `/goal` ends instead of looping on a
-  check only the user can unblock. Emitted as the
+  check only the user can unblock. `<condition>` is the text after the
+  Objective's `Done when:`; an Objective without one falls back to the plan
+  title. Emitted as the
   `plan-goal` meta tag and the "Pursue as goal" drawer row with its
   `copyGoal(this)` copy button. When the workflow prompt below is emitted,
   the sentence `Fan out across parallel subagents where that serves the

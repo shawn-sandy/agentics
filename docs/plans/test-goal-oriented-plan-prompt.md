@@ -36,6 +36,8 @@ Risk: four objectives per arm is a small sample. The numbers are trend markers, 
 - kit/plugins/plan-agent/skills/implementation-plan/guidelines/planning-principles.md (modified) — falsifiable done and step grammar (Changes 2, 3)
 - kit/plugins/plan-agent/skills/implementation-plan/reference/SKELETON.md (modified) — Objective placeholder and glance comment (Change 1)
 - kit/plugins/plan-agent/skills/implementation-plan/SKILL.md (modified) — Step 5 Align (Change 4)
+- kit/plugins/plan-agent/scripts/build-plan-html.mjs and scripts/build-plan-html.mjs (modified) — build `/goal` from the Done-when clause (follow-up to step 7)
+- tests/plugins/test-build-plan-html.mjs (modified) — pins the goal source
 - .claude-plugin/marketplace.json (modified) — plan-agent MINOR bump
 - kit/plugins/plan-agent/CHANGELOG.md (modified) — entry for the bump
 
@@ -48,7 +50,8 @@ Risk: four objectives per arm is a small sample. The numbers are trend markers, 
 5. [x] Render every control and treatment spec with `build-plan-html.mjs`. Why: an edit that makes specs fail to render is a regression however good the prose is (criterion: renderer accepts every treatment spec). Verify: eight renders exit 0.
 6. [x] Run the metrics on each arm and score the rubric per spec. Why: this is the measurement the objective asks for (criteria: metrics table, rubric). Verify: the Completion Report holds a three-arm table and a rubric line per spec.
 7. [x] Extract the `plan-goal` meta tag from each rendered treatment spec and compare it with the control's. Why: the proposal's claim is that `/goal` gets an outcome instead of a task (criterion: downstream goal prompt). Verify: each treatment `plan-goal` content starts `/goal` followed by an outcome sentence with `Done when:`.
-8. [x] Run `bash scripts/verify.sh` and record the result, then commit on this branch. Why: the merge gate must still hold with the edits in (criterion: ship gates pass). Verify: the gate prints its summary and exits 0.
+8. [x] Build the `plan-goal` prompt from the text after the Objective's `Done when:` in both renderer copies, keeping the title for objectives without one. Why: step 7 found the renderer used `s.title`, so the downstream goal-prompt criterion could not pass. Verify: the new `test-build-plan-html.mjs` case fails before the change and passes after, and all four treatment specs render a `/goal` that states their Done-when check.
+9. [x] Run `bash scripts/verify.sh` and record the result, then commit on this branch. Why: the merge gate must still hold with the edits in (criterion: ship gates pass). Verify: the gate prints its summary and exits 0.
 
 ## Tests
 
@@ -61,7 +64,7 @@ Tier 2 — This plan doesn't change application code
 - [ ] Treatment specs have a lower bookkeeping share of criteria and a lower presence-check share of `Verify:` clauses than the control arm
 - [x] For each treatment spec, a different reasonable implementation could satisfy the Objective, and each step's `Why:` names the criterion it moves
 - [x] `build-plan-html.mjs` exits 0 on all four treatment specs and all four control specs
-- [ ] Each treatment `plan-goal` meta tag states an outcome, not a deliverable
+- [x] Each treatment `plan-goal` meta tag states an outcome, not a deliverable
 - [x] Ship gates pass: `bash scripts/verify.sh` exits 0 and `check-plugin-versions.mjs` exits 0
 
 ## Verification
@@ -94,5 +97,5 @@ The corpus run reproduces the proposal's verbs and verifies exactly; criteria re
 ## Completion Report
 
 - Bookkeeping criterion not met — the treatment's 4 / 22 is exactly one ship-gate line per plan, which the keyword `version` matches through `check-plugin-versions.mjs`; the control arm had already dropped bookkeeping criteria (1 / 27), so Change 2 shows no gain over a fresh author with the old prompt
-- Downstream goal-prompt criterion not met — `build-plan-html.mjs` line 610 builds `/goal ${s.title}`, not the Objective, so Change 1 never reaches the `plan-goal` meta tag; treatment and control titles were equally outcome-shaped
+- Downstream goal-prompt criterion met only after a renderer fix — `build-plan-html.mjs` built `/goal ${s.title}`, not the Objective, so Change 1 alone never reached the `plan-goal` meta tag; step 8 now builds it from the Done-when clause, and all four treatment specs render `/goal <their Done-when check>`
 - Regression found — treatment Objectives are 63% longer (69.3 vs 42.5 mean words) and all four open with the same generic subject, "Anyone"; one Done-when names a test file the plan itself creates

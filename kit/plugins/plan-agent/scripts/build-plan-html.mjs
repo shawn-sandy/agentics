@@ -607,7 +607,12 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
   // a hosted migration) loops "not met" every turn until /goal clear. Limited
   // to user-only blockers so a fixable failure still keeps the goal running.
   const goalEnd = ' This goal is met in either of two end states: every check passed and the plan is marked completed, or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named.';
-  const goal = `/goal ${s.title}. The plan at ${specPath} describes one approach — use it as reference, but optimize for the outcome.${fanOut} ${verifyTail}${goalEnd}`;
+  // /goal judges a stated condition, and the Objective's Done-when clause is
+  // that condition; the title only names the plan. Objectives written before
+  // the Done-when convention keep the title, so old plans still get a goal.
+  const doneWhen = (s.objective.match(/\bDone when:\s*([\s\S]+)$/) || [])[1];
+  const goalSubject = doneWhen ? doneWhen.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : s.title;
+  const goal = `/goal ${goalSubject}. The plan at ${specPath} describes one approach — use it as reference, but optimize for the outcome.${fanOut} ${verifyTail}${goalEnd}`;
   const workflow = wantsWorkflow
     ? `Run a workflow to implement the plan at ${specPath} — ${s.title}. Brief subagents with the plan file at ${specPath}. Reserve a final verification phase for the lead agent, not a subagent. ${verifyTail}`
     : '';

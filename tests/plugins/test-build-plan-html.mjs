@@ -531,6 +531,22 @@ ok('goal prompt counts a user-blocked stop as met, so /goal cannot loop on it', 
   assert.match(goal, /\bblocked on\b[^.]*\buser\b/, 'the in-progress end state is limited to user-only blockers');
 });
 
+ok('goal prompt states the objective\'s Done-when check, falling back to the title without one', () => {
+  // /goal re-prompts until a stated condition is met, and the Objective's
+  // Done-when clause is that condition. The title is only a name for the plan.
+  const spec = SAMPLE_SPEC.replace(
+    'Ship the sample feature end to end.',
+    'Readers get the sample feature on every page.\nDone when: `npm test` exits 0 and the page shows the feature.'
+  );
+  const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+  const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(goal.startsWith('/goal `npm test` exits 0 and the page shows the feature. The plan at docs/plans/sample.md'), goal.slice(0, 120));
+  assert.ok(!goal.includes('Ship a sample feature'), 'the title is not the goal when a Done-when exists');
+  // A legacy objective with no Done-when keeps the title, so old plans still render a goal.
+  const legacy = sampleHtml.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
+  assert.ok(legacy.startsWith('/goal Ship a sample feature. The plan at'), legacy.slice(0, 80));
+});
+
 /* ── Unit: Next Steps section ─────────────────────────────────────── */
 
 const NEXT_STEPS_SPEC = `${SAMPLE_SPEC}

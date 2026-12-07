@@ -9,9 +9,12 @@
   ticket title ("Add a `publish-hub` skill...") and the outcome sat in the
   optional glance. The section catalog, writing style and skeleton now ask for
   what becomes true for a user, caller or maintainer, plus the one observable
-  check that proves it. The deliverable moves to the title and glance. The
-  rendered `/goal` prompt is unchanged: it is built from the plan title, not
-  the Objective.
+  check that proves it. The deliverable moves to the title and glance.
+- **`/goal` states the Done-when check.** The goal prompt used the plan title,
+  so `/goal` received a name rather than a condition it could judge.
+  `build-plan-html.mjs` now builds it from the text after the Objective's
+  `Done when:`. An Objective without one, which includes every plan written
+  before this release, keeps the title.
 - **Acceptance criteria prove the outcome.** Each criterion must fail if the
   outcome fails. Version bumps, CHANGELOG lines and README rows collapse into
   one "Ship gates pass" criterion.
@@ -23,6 +26,12 @@
 - **Align traces steps to criteria to outcome.** Step 5 now asks whether a
   different implementation could meet the Objective, whether each criterion
   would fail without the outcome, and which criterion each step moves.
+
+### Tests
+
+- **`test-build-plan-html.mjs` pins the goal source.** A spec with a
+  Done-when clause gets `/goal <clause>`, and the sample spec without one
+  keeps `/goal <title>`.
 
 Source: `docs/proposals/goal-oriented-implementation-plans.md`. A/B results
 are in `docs/plans/test-goal-oriented-plan-prompt.md`.
