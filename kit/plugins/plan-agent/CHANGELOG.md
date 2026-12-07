@@ -29,6 +29,21 @@
 - **Align traces steps to criteria to outcome.** Step 5 now asks whether a
   different implementation could meet the Objective, whether each criterion
   would fail without the outcome, and which criterion each step moves.
+- **Criteria state results, not the route.** `/goal` tells the implementer the
+  plan is one approach, then requires every criterion to pass. A criterion
+  naming a flag, function or file the requester never asked for cancelled that
+  latitude, so such names now belong in `## Decisions`, and Align checks for
+  them.
+- **The implement and workflow prompts carry the Done-when check.** Both kept
+  the plan title alone, so a worker started from either row had "all steps"
+  and no condition to stop on. They now append `Done when: <check>` after the
+  title; a plan with no Done-when is unchanged.
+- **The objective test asserts the Done-when check.** Its `Asserts` restates
+  the Objective's `Done when:`, so the check is fixed at planning time.
+- **Older wording no longer contradicts the step rules.** The skeleton's step
+  placeholders, the catalog's Steps example, the writing-style "function
+  names" line and the Tier 2 `grep -q` / `test -f` allowance now match the
+  milestone-step and behavioural-verify rules.
 
 ### Tests
 

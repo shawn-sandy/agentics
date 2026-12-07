@@ -1,7 +1,7 @@
 # Writing Style
 
-Direct, imperative, developer-friendly — real names (file paths, function
-names, CLI flags), lists over prose, one idea per item, explicitly scoped.
+Direct, imperative, developer-friendly — the real names a reader must find
+(file paths, commands, CLI flags), lists over prose, one idea per item, explicitly scoped.
 Plan only what was requested; unsolicited ideas go to Next Steps, blue-sky
 ideas to a wish-list label there.
 
@@ -20,7 +20,7 @@ use (*"the scroll-spy (the sidebar highlighting that tracks your scroll
 position)"*, *"WCAG (the web accessibility guidelines)"*); after the first
 expansion the short form is fine. This applies to the objective, the glance,
 step actions and whys, acceptance criteria, and verification text alike.
-Precision stays — real file paths, function names, and CLI flags are never
+Precision stays — real file paths, commands, and CLI flags are never
 dumbed down; it is the connective prose around them that must read as plain
 English.
 
