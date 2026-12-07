@@ -22,7 +22,7 @@ The skill is manual-invoke only (`disable-model-invocation: true`), so only type
 
 Siblings keep their names: `agent-ship`, `ship-bg`, `ship-autonomous`, and `ship-ci-bg` collide with nothing.
 
-Historical records (`docs/plans/*`, `docs/guides/*`, `docs/artifacts/*`, `docs/media/*`, `docs/prompts/*`, `docs/proposals/*`, and existing CHANGELOG entries) describe the past under the old name and stay untouched.
+Historical records (`docs/plans/*`, `docs/guides/*` other than the live `docs/guides/how-to/` pages, `docs/artifacts/*`, `docs/media/*`, `docs/prompts/*`, `docs/proposals/*`, and existing CHANGELOG entries) describe the past under the old name and stay untouched.
 
 ## Decisions
 
@@ -54,6 +54,8 @@ Historical records (`docs/plans/*`, `docs/guides/*`, `docs/artifacts/*`, `docs/m
 - tests/plugins/test-exitplanmode-guard.sh (modified) — `git-agent/skills/ship/SKILL.md` entry
 - tests/review-gates.test.mjs (modified) — `readPlugin('git-agent', 'skills', 'ship', ...)` path segments
 - tests/plugins/test-skill-split-git-social.sh (modified) — found during build: six `$GA/ship/SKILL.md` and `{GA}/ship/SKILL.md` paths the step 5 grep missed; `verify.sh` failed on it until repointed
+- docs/guides/how-to/git-agent.md (modified) — found in PR review: the live how-to page's `## ship` heading and `/git-agent:ship` command
+- docs/guides/how-to/code-review.md (modified) — found in PR review: names pr-agent and ship-pr as callers of the reviewer agent
 - .claude-plugin/marketplace.json (modified) — git-agent 4.25.0 → 5.0.0
 - kit/plugins/git-agent/CHANGELOG.md (modified) — 5.0.0 entry with the migration line
 - CHANGELOG.md (modified) — root entry for the rename
@@ -80,7 +82,7 @@ Tier 2 — This plan doesn't change application code
 - [x] `agent-ship`, `ship-bg`, `ship-autonomous`, and `ship-ci-bg` keep their names and files unchanged apart from the prose references in step 3.
 - [x] The six repointed tests (five scripts plus `tests/review-gates.test.mjs`) and `bash scripts/verify.sh` exit 0.
 - [x] git-agent is 5.0.0 in marketplace.json, and both CHANGELOGs carry the migration line.
-- [x] No file under `docs/plans/`, `docs/guides/`, `docs/artifacts/`, `docs/media/`, `docs/prompts/`, or `docs/proposals/` was edited except this plan, and no file under `kit/plugins/memory-tools/` or `kit/plugins/git-agent-launcher/` was edited.
+- [x] No file under `docs/plans/`, `docs/guides/` (except the two live `docs/guides/how-to/` pages above), `docs/artifacts/`, `docs/media/`, `docs/prompts/`, or `docs/proposals/` was edited except this plan, and no file under `kit/plugins/memory-tools/` or `kit/plugins/git-agent-launcher/` was edited.
 
 ## Verification
 

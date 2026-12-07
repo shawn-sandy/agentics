@@ -19,4 +19,4 @@ Reviews the code you point it at and reports prioritized findings with line numb
 
 ## Related agents
 
-- `agent-code-reviewer` — The read-only background subagent other plugins dispatch for the same checks (git-agent's `pr-agent` and `ship` pre-PR review among them). It is capped at 30 turns, and when it hits the cap the harness returns its output marked partial; a caller treats a partial or empty result as no report and runs its own checklist inline rather than re-dispatching.
+- `agent-code-reviewer` — The read-only background subagent other plugins dispatch for the same checks (git-agent's `pr-agent` and `ship-pr` pre-PR review among them). It is capped at 30 turns, and when it hits the cap the harness returns its output marked partial; a caller treats a partial or empty result as no report and runs its own checklist inline rather than re-dispatching.
