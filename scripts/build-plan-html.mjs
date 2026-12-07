@@ -599,16 +599,26 @@ export function renderPlanHtml({ metadata = {}, sections, progress, nextSteps, p
   // the Done-when convention keep the title, so old plans still get a goal.
   // Last occurrence wins; case and bold/italic markers around the label
   // (`**Done when:**`) are tolerated so none of them leak or fall back. A
-  // missing colon is tolerated only at the start of a sentence, so prose such
-  // as "is done when the table is gone" is not read as the label, and a label
-  // with no check after it falls back instead of rendering `/goal :.`.
-  let doneWhen;
-  for (const m of s.objective.matchAll(/\bdone when\b[*_]*(:?)[*_]*\s*/gi)) {
-    const before = s.objective.slice(0, m.index).replace(/[*_\s]+$/, '');
-    const rest = s.objective.slice(m.index + m[0].length);
-    if ((m[1] || before === '' || /[.!?]$/.test(before)) && /\w/.test(rest)) doneWhen = rest;
-  }
-  const goalSubject = doneWhen ? doneWhen.replace(/\s+/g, ' ').trim().replace(/\.$/, '') : s.title;
+  // missing colon is tolerated only where a sentence starts (the parser folds
+  // the Objective's lines into one, so a line start is not visible here), so prose
+  // such as "is done when the table is gone" is not read as the label. Each
+  // clause ends where the next label starts, so a dangling second label does
+  // not ride along; a clause with no letter or digit in any script falls back
+  // instead of rendering `/goal :.`; end punctuation is dropped because the
+  // prompt templates supply their own full stop.
+  const labels = [...s.objective.matchAll(/\bdone when\b[*_]*(:?)[*_]*\s*/gi)].filter((m) => {
+    const lead = s.objective.slice(0, m.index);
+    return m[1] || /(^|[.!?])[*_\s]*$/.test(lead);
+  });
+  const doneWhen = labels
+    .map((m, i) => s.objective.slice(m.index + m[0].length, labels[i + 1]?.index)
+      // Only a clause cut at a following label can end in that label's own
+      // opening `**`; an uncut clause keeps its markers (`**bold**` stays whole).
+      .replace(labels[i + 1] ? /[*_\s]+$/ : /\s+$/, '')
+      .replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim())
+    .filter((clause) => /[\p{L}\p{N}]/u.test(clause))
+    .pop();
+  const goalSubject = doneWhen || s.title;
   const outcome = doneWhen ? ` Done when: ${goalSubject}.` : '';
   const implement = `Read and implement all steps in the plan at ${specPath} — ${s.title}.${outcome} ${verifyTail}`;
   // Same gate as the workflow row: a plan too small to show that row must not

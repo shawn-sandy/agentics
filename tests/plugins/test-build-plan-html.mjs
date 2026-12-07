@@ -577,11 +577,42 @@ ok('goal prompt falls back to the title for an empty Done-when label or a prose 
     'Readers keep dark mode on every page. Done when:',
     'Readers keep dark mode on every page. **Done when:**',
     'A maintainer knows the migration is done when the old table is gone.',
+    // Lines are folded before this point, so a colon-less label after a line
+    // with no full stop is mid-sentence too; the catalog asks for the colon.
+    'Readers keep dark mode\nDone when reloading stays dark',
   ]) {
     const spec = SAMPLE_SPEC.replace('Ship the sample feature end to end.', objective);
     const html = renderPlanHtml(parseSpecMarkdown(spec), { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
     const goal = html.match(/<meta name="plan-goal" content="([^"]*)"/)[1];
     assert.ok(goal.startsWith('/goal Ship a sample feature. The plan at'), `${objective}: ${goal.slice(0, 80)}`);
+    const implement = html.match(/<meta name="plan-implement" content="([^"]*)"/)[1];
+    assert.ok(implement.includes('— Ship a sample feature. Verify against'), `no clause leaks into implement for ${objective}: ${implement.slice(0, 140)}`);
+  }
+});
+
+ok('Done-when edge cases: non-ASCII text, a dangling second label, end punctuation, prose inside the clause', () => {
+  // Each row is a real Objective shape the parser got wrong: an ASCII-only
+  // "has a word" guard dropped a non-English check; an empty trailing label
+  // leaked into the clause before it; `?` and `!` were followed by the
+  // template's own full stop.
+  const cases = [
+    ['Readers win. Done when: 完成', '完成'],
+    ['Readers win. Done when: v1.2 ships. Done when:', 'v1.2 ships'],
+    ['Readers win. Done when: v1.2 ships. **Done when:**', 'v1.2 ships'],
+    ['Readers win. Done when: tests pass?', 'tests pass'],
+    ['Readers win. Done when: it works!..', 'it works'],
+    ['Readers win. Done when: the result is **bold**', 'the result is **bold**'],
+    ['Readers win. Done when: the job is done when the queue is empty', 'the job is done when the queue is empty'],
+  ];
+  for (const [objective, want] of cases) {
+    const parsed = parseSpecMarkdown(SAMPLE_SPEC.replace('Ship the sample feature end to end.', objective));
+    parsed.metadata.workflow = 'always';
+    const html = renderPlanHtml(parsed, { fileName: 'sample.html', planPath: 'docs/plans/sample.html', repo: 'sample-repo' });
+    const meta = (name) => html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`))[1];
+    assert.ok(meta('plan-goal').startsWith(`/goal ${want}. The plan at`), `${JSON.stringify(objective)}: ${meta('plan-goal').slice(0, 70)}`);
+    for (const name of ['plan-implement', 'plan-workflow']) {
+      assert.ok(meta(name).includes(`— Ship a sample feature. Done when: ${want}. `), `${name} ${JSON.stringify(objective)}: ${meta(name).slice(0, 140)}`);
+    }
   }
 });
 

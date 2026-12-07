@@ -55,11 +55,17 @@
 
 ### Fixed
 
-- **An empty or mid-sentence "done when" no longer becomes the goal.** A label
-  with nothing after it rendered `/goal :.`, and prose such as "is done when
-  the old table is gone" was read as the label. Both now fall back to the plan
-  title; a label without its colon is recognised only at the start of a
-  sentence.
+- **An empty or colon-less mid-sentence "done when" no longer becomes the
+  goal.** A label with nothing after it rendered `/goal :.`, and prose such as
+  "is done when the old table is gone" was read as the label. Both now fall
+  back to the plan title; a label without its colon is recognised only at the
+  start of a sentence. A `done when:` written with its colon is still taken as
+  the label wherever it appears.
+- **The Done-when clause is cleaned before it reaches a prompt.** A clause
+  ending in `?` or `!` was followed by the prompt's own full stop, and an
+  empty second label rode along with the clause before it. End punctuation is
+  now dropped and each clause stops where the next label starts. A check
+  written in a non-Latin script is kept.
 
 ### Tests
 
