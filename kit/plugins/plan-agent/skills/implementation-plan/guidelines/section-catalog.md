@@ -27,6 +27,12 @@ not an objective. Rewrite it until a different reasonable implementation could
 also meet it. The deliverable (skill name, flag, file) belongs in the title
 and the glance.
 
+The `Done when:` check names an observable behaviour: what a user sees, a
+command's result, a page's state. It never names a file, test, or function
+this plan creates, because the renderer turns the clause into the `/goal`
+condition, and a condition that names the plan's own test can only be met by
+that implementation.
+
 ### `## Steps`
 
 Numbered list; every item carries the action, a `Why:` marker, and a

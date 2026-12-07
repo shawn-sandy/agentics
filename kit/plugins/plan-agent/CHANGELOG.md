@@ -9,7 +9,8 @@
   ticket title ("Add a `publish-hub` skill...") and the outcome sat in the
   optional glance. The section catalog, writing style and skeleton now ask for
   what becomes true for a user, caller or maintainer, plus the one observable
-  check that proves it. The deliverable moves to the title and glance.
+  check that proves it. The deliverable moves to the title and glance. The
+  check names a behaviour, never a file or test the plan itself creates.
 - **`/goal` states the Done-when check.** The goal prompt used the plan title,
   so `/goal` received a name rather than a condition it could judge.
   `build-plan-html.mjs` now builds it from the text after the Objective's
