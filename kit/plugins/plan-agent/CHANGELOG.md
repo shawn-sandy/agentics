@@ -45,6 +45,21 @@
   placeholders, the catalog's Steps example, the writing-style "function
   names" line and the Tier 2 `grep -q` / `test -f` allowance now match the
   milestone-step and behavioural-verify rules.
+- **A failed check reports its evidence, and `/goal` stops after three failed
+  fix attempts.** Every prompt's verify tail now asks for the command that was
+  run and what it printed. `/goal` gains a third end state: a check that fails
+  three fix attempts in a row leaves the plan `in-progress` and hands back,
+  where it used to keep running until `/goal clear`.
+- **The Done-when clause stands alone.** It is read without the sentence before
+  it, so the catalog asks it to name the command, page or caller in full.
+
+### Fixed
+
+- **An empty or mid-sentence "done when" no longer becomes the goal.** A label
+  with nothing after it rendered `/goal :.`, and prose such as "is done when
+  the old table is gone" was read as the label. Both now fall back to the plan
+  title; a label without its colon is recognised only at the start of a
+  sentence.
 
 ### Tests
 

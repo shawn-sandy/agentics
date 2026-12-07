@@ -35,7 +35,10 @@ The `Done when:` check names an observable behaviour: what a user sees, a
 command's result, a page's state. It never names a file, test, or function
 this plan creates, because the renderer turns the clause into the `/goal`
 condition, and a condition that names the plan's own test can only be met by
-that implementation.
+that implementation. The clause is read without the sentence before it, so it
+names the command, page, or caller in full ("the version guard's JSON
+output", not "its output"). Write the label with its colon; without one it is
+recognised only at the start of a sentence.
 
 ### `## Steps`
 
