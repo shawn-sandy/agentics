@@ -1,6 +1,6 @@
 # Pre-flight guard commands
 
-Command detail for **Step 1 (Pre-flight Guards)** of `ship`. The guards
+Command detail for **Step 1 (Pre-flight Guards)** of `ship-pr`. The guards
 themselves live in SKILL.md — this file carries the table format and the
 commands that implement them.
 

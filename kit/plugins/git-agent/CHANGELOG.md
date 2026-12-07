@@ -1,5 +1,15 @@
 # Changelog — git-agent
 
+## v5.0.0 — 2026-12-07 — rename `ship` to `ship-pr`
+
+### Changed
+
+- **Breaking:** `/git-agent:ship` is now `/git-agent:ship-pr`; agent-ship,
+  ship-bg, ship-autonomous, and ship-ci-bg are unchanged. Claude Code now ships
+  a built-in `/ship` that watches CI and never merges, so the bare name started
+  either flow. The skill's behaviour is unchanged; only the folder and its
+  `name:` moved, with every reference, README row, and test path repointed.
+
 ## v4.25.0 — 2026-10-31 — stop skills switching the model mid-conversation
 
 ### Changed

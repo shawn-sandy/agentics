@@ -9,7 +9,7 @@ Automated git workflow for Claude Code — branch creation, commits, PRs, ship p
 - **branch-agent** — Fetches latest from origin, creates a branch from the default branch with no upstream tracking, and switches to it. Accepts a branch name or a descriptive phrase — descriptive names are auto-slugified into readable, whole-word slugs (e.g. `"add login page"` → `add-login-page`, max 60 chars; long names drop trailing words rather than abbreviating). Auto-generated names read like commit subjects (e.g. `feat/add-login-form-validation`). Always appends a `-YYYY-MM-DD` date suffix to the final branch name (e.g. `feat/login-fix-2026-04-17`). Stops immediately after. Auto-activates on intent match.
 - **commit-agent** — Stages all changes, writes a conventional commit message, commits, then pushes. Manual invoke only — does not auto-activate on intent match.
 - **pr-agent** — Detects the base branch, pushes if needed, checks for an existing PR, and creates one via `gh`. Stops immediately after. Manual invoke only — does not auto-activate on intent match.
-- **ship** — Stages, commits, pushes, and creates a PR in one flow. Manual invoke only — does not auto-activate on intent match. Use commit-agent or pr-agent for individual steps.
+- **ship-pr** — Stages, commits, pushes, and creates a PR in one flow. Manual invoke only — does not auto-activate on intent match. Use commit-agent or pr-agent for individual steps.
 - **ship-autonomous** — Supervised full pipeline: branches (if on default), runs the tests and previews both themes before committing, opens a PR, then subscribes to the PR's activity events to autofix CI failures (lint/typecheck/peer-deps, ≤3 attempts per check) and respond to review comments, posting regular status updates. Asks before any fix outside the safe allowlist, before merging, and again before deleting the branch. Falls back to CI polling when run locally without the GitHub MCP server. Auto-activates on intent match. Use when you want to ship and walk away.
 - **merge** — Checks the current branch's PR for merge readiness (MERGEABLE, `mergeStateStatus` `CLEAN`, `UNSTABLE`, or `HAS_HOOKS`, required checks successful or skipped, no `CHANGES_REQUESTED`), then asks for explicit approval before merging with `gh pr merge --squash --match-head-commit`. Never passes `--delete-branch`. Anything pending, failing, or ambiguous → prints the status summary and asks. Typing `merge?` triggers it deterministically via the bundled `UserPromptSubmit` hook. Auto-activates on intent match.
 - **create-issue** — Drafts and creates a GitHub or GitLab issue from any context source — `bug`, `feature`, `selection`, `session`, or `plan` (a plan file becomes a tracked ticket). Auto-detects the git host from the remote URL (`gh` for GitHub, `glab` for GitLab) and always shows a confirmation gate before writing. After creation, opens the issue in the browser (`--no-open` to suppress). Auto-activates on intent match.
@@ -21,7 +21,7 @@ For workflows where you want git operations to run in the background while you k
 
 - **agent-commit** — Background version of `commit-agent`.
 - **agent-pr** — Background version of `pr-agent`.
-- **agent-ship** — Background version of `ship` (full commit + push + PR pipeline).
+- **agent-ship** — Background version of `ship-pr` (full commit + push + PR pipeline).
 - **agent-ship-ci** — Watches an already-open PR's checks, applies deterministic autofixes, reports. The unattended, truncated half of `ship-autonomous` — it never merges and never edits source.
 
 There is no `agent-branch` — branch creation is synchronous by design (you need to be on the new branch before continuing).
@@ -59,7 +59,7 @@ claude --plugin-dir ./kit/plugins/git-agent
 | `branch-agent` | Auto-activated | "create a new branch", "start a branch", "branch off main", "make a fresh branch" |
 | `commit-agent` | Manual invoke only — use `/git-agent:commit-agent` explicitly | "commit my changes", "stage and commit", "commit all changes" |
 | `pr-agent` | Manual invoke only — use `/git-agent:pr-agent` explicitly | "create a PR", "open a pull request", "make a PR", "push and create PR" |
-| `ship` | Manual invoke only — use `/git-agent:ship` explicitly | "ship it", "commit and create a PR", "ship my changes", "send it", "land my work" |
+| `ship-pr` | Manual invoke only — use `/git-agent:ship-pr` explicitly | "ship it", "commit and create a PR", "ship my changes", "send it", "land my work" |
 | `ship-autonomous` | Auto-activated | "ship it autonomously", "ship and watch the PR", "ship and fix what breaks", "ship and autofix CI failures" |
 | `merge` | Auto-activated — or type the `merge?` shorthand (hook-routed) | "merge?", "is this ready to merge", "merge the PR if it's green" |
 | `create-issue` | Auto-activated | "file a bug", "open an issue", "create a feature ticket", "log this as an issue" |
@@ -137,9 +137,9 @@ The skill will:
 
 **STOPS after PR creation. Does not analyze code, run tests, or take further action.**
 
-### ship
+### ship-pr
 
-**Manual invoke only** — does not respond to natural-language intent matching. Invoke explicitly with `/git-agent:ship` or dispatch via `/git-agent:ship-bg` for background operation.
+**Manual invoke only** — does not respond to natural-language intent matching. Invoke explicitly with `/git-agent:ship-pr` or dispatch via `/git-agent:ship-bg` for background operation.
 
 The skill will:
 1. Pre-flight: run **all five** guards — clean tree, detached HEAD, default branch, CLI auth, worktree env parity — then print **one** PASS/BLOCKED table with a remediation command per blocker. It does not stop at the first failure, so three blockers cost one invocation instead of three. Any BLOCKED row halts before any mutation
@@ -156,7 +156,7 @@ Use `commit-agent` or `pr-agent` if you only need one step.
 
 #### The pre-flight table
 
-Both `ship` and `ship-autonomous` run every guard before reporting any of them, then print a single table:
+Both `ship-pr` and `ship-autonomous` run every guard before reporting any of them, then print a single table:
 
 | Guard | Status | Remediation |
 |---|---|---|
@@ -203,7 +203,7 @@ A re-fired bot review on an already-approved PR isn't treated as new information
 
 **Environment:** event subscription requires a remote execution environment (Claude Code on the web or GitHub Actions). Run locally without the GitHub MCP server, the skill falls back to synchronous CI polling (`gh pr checks --watch`) with the same ≤3-attempt autofix. Once CI is green it still goes through Step 8's merge approval, then stops — after the merge, or immediately if you decline.
 
-Use `ship` if you don't want CI watching or autofix — it's simpler and stops after PR creation.
+Use `ship-pr` if you don't want CI watching or autofix — it's simpler and stops after PR creation.
 
 ### create-issue
 
@@ -414,7 +414,7 @@ Mirrors `pr-agent`: guards → detect base → check for existing PR → push if
 
 Dispatched via `/git-agent:ship-bg [hint]` or directly by an orchestrator.
 
-Mirrors `ship`: guards → stage → commit → push → check for existing PR/MR → create PR/MR (GitHub via `gh`, GitLab via `glab`). Reports the PR/MR URL on completion.
+Mirrors `ship-pr`: guards → stage → commit → push → check for existing PR/MR → create PR/MR (GitHub via `gh`, GitLab via `glab`). Reports the PR/MR URL on completion.
 
 #### agent-merge
 
@@ -450,7 +450,7 @@ Example:
 
 ## Requirements
 
-- `pr-agent`, `ship`, `ship-autonomous`, `merge`, `agent-pr`, `agent-ship`, and `create-issue` all require the [GitHub CLI](https://cli.github.com/) (`gh`) installed and authenticated (`gh auth login`) when the remote is GitHub
+- `pr-agent`, `ship-pr`, `ship-autonomous`, `merge`, `agent-pr`, `agent-ship`, and `create-issue` all require the [GitHub CLI](https://cli.github.com/) (`gh`) installed and authenticated (`gh auth login`) when the remote is GitHub
 - GitLab support (`merge`, `agent-ship`, `create-issue` on GitLab repos) requires `glab` installed and authenticated instead
 
 ## Plugin Structure
@@ -492,7 +492,7 @@ plugins/git-agent/
 │   │   └── SKILL.md
 │   ├── pr-agent/
 │   │   └── SKILL.md
-│   ├── ship/
+│   ├── ship-pr/
 │   │   └── SKILL.md
 │   └── ship-autonomous/
 │       └── SKILL.md

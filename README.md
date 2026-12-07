@@ -503,7 +503,7 @@ claude --plugin-dir ./kit/plugins/plan-agent
 
 #### `git-agent`
 
-Automated git workflow — create branches, commit with conventional messages, create PRs, and merge them once they are green. Auto-links completed plans' issue references in PR descriptions, and syncs the branch with its base before pushing. By default, every PR-opening flow (`pr-agent`, `ship`, and their background agents) runs an adversarial review of `git diff <base>...HEAD` against an eleven-point checklist before the PR is created; `ship --no-review` skips this review. A reviewer subagent that returns no report (partial, empty, or missing its `### Summary` heading) is not re-dispatched — the checklist runs inline and the PR body says so.
+Automated git workflow — create branches, commit with conventional messages, create PRs, and merge them once they are green. Auto-links completed plans' issue references in PR descriptions, and syncs the branch with its base before pushing. By default, every PR-opening flow (`pr-agent`, `ship-pr`, and their background agents) runs an adversarial review of `git diff <base>...HEAD` against an eleven-point checklist before the PR is created; `ship-pr --no-review` skips this review. A reviewer subagent that returns no report (partial, empty, or missing its `### Summary` heading) is not re-dispatched — the checklist runs inline and the PR body says so.
 
 **Commands:**
 
@@ -525,7 +525,7 @@ Automated git workflow — create branches, commit with conventional messages, c
 | `pr-agent` | Create a PR or open a pull request — manual invoke only |
 | `merge` | Merge a PR — checks `MERGEABLE`, green checks, and the lint gate, then merges only with explicit approval; never passes `--delete-branch`. Classifies checks against the head commit's runs, so an undispatched run reads as a block rather than a pass and a started run with unreadable logs reads as a real failure. Typing `merge?` routes here deterministically |
 | `post-merge-cleanup` | Clear away a merged branch and its worktree — detects squash-merges, inspects the worktree for uncommitted work first, and asks before every destructive step |
-| `ship` | Ship changes or commit and create a PR — manual invoke only |
+| `ship-pr` | Ship changes or commit and create a PR — manual invoke only |
 | `ship-autonomous` | Autonomously ship or watch CI — runs the full ship pipeline with CI polling and bounded autofix; a Step 0 context guard offers to clear or background the run first when the session is already long, since every PR event resends the transcript |
 
 **Agents:**
@@ -861,7 +861,7 @@ Total: 68 skills across 14 plugins.
 | [wcag-compliance-reviewer](./kit/plugins/wcag-compliance-reviewer/README.md) | 1.6.0 | security | 1 skill |
 | [skill-reviewer](./kit/plugins/skill-reviewer/README.md) | 2.6.0 | development | 1 command, 4 skills, 1 hook |
 | [code-testing-agent](./kit/plugins/code-testing-agent/README.md) | 3.7.0 | testing | 6 skills |
-| [git-agent](./kit/plugins/git-agent/README.md) | 4.25.0 | development | 5 commands, 8 skills, 5 agents, 3 hooks |
+| [git-agent](./kit/plugins/git-agent/README.md) | 5.0.0 | development | 5 commands, 8 skills, 5 agents, 3 hooks |
 | [settings-sync](./kit/plugins/settings-sync/README.md) | 1.3.1 | productivity | 2 skills |
 | [social-media-tools](./kit/plugins/social-media-tools/README.md) | 2.25.0 | productivity | 1 command, 17 skills |
 | [plan-agent](./kit/plugins/plan-agent/README.md) | 9.23.0 | productivity | 9 commands, 18 skills, 12 agents, 2 hooks |

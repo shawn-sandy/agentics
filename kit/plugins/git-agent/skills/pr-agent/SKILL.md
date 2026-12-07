@@ -62,7 +62,7 @@ If the result contains `"state":"MERGED"` or `"state":"CLOSED"`, or if the comma
 
 A branch cut before other PRs merged can describe behavior that no longer
 exists, and its CHANGELOG entry conflicts at merge time. Settle both before
-pushing. `ship` carries the same procedure in its
+pushing. `ship-pr` carries the same procedure in its
 `references/sync-with-base.md`; change both together.
 
 This skill never commits the working tree, so first run
@@ -199,7 +199,7 @@ gh pr create --title "<title>" --body "<body>"
 Closes <url>
 ```
 
-A filled worked example of this body — real title, a `[x]` naming its result, an honest `[ ]`, a real `Closes` URL — is in `../ship/references/pr-body.md` (Step 8 section, bundled with this plugin's ship skill); match its shape.
+A filled worked example of this body — real title, a `[x]` naming its result, an honest `[ ]`, a real `Closes` URL — is in `../ship-pr/references/pr-body.md` (Step 8 section, bundled with this plugin's ship-pr skill); match its shape.
 
 **Test Plan rules:** this skill does not run tests, so list what a reviewer
 should run (the project's test/lint commands, plus any manual step for

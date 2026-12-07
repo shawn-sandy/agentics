@@ -14,7 +14,7 @@ them from the outside and drift unless someone re-reads each release:
 - `CHANGELOG.md` — the root `## [Unreleased]` section, one bullet per release
 
 This skill edits those three files and nothing else. It never commits.
-Locally, ship the result with `/git-agent:ship`; in CI,
+Locally, ship the result with `/git-agent:ship-pr`; in CI,
 `.github/workflows/update-docs.yml` commits and opens the PR. Either way the
 commit subject must start with `docs: sync` — that prefix is the anchor the
 next run searches for.
