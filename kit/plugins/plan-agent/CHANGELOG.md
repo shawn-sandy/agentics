@@ -16,7 +16,8 @@
 - **`/goal` states the Done-when check.** The goal prompt used the plan title,
   so `/goal` received a name rather than a condition it could judge.
   `build-plan-html.mjs` now builds it from the text after the Objective's
-  `Done when:`. An Objective without one, which includes every plan written
+  last `Done when:`, so an Objective that quotes the phrase earlier is not
+  cut mid-sentence. An Objective without one, which includes every plan written
   before this release, keeps the title.
 - **Acceptance criteria prove the outcome.** Each criterion must fail if the
   outcome fails. Version bumps, CHANGELOG lines and README rows collapse into
