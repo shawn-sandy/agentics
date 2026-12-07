@@ -24,9 +24,10 @@ with, ends up in the optional `glance:` frontmatter line, if anywhere.
 The most effective fix is to **move the anchor, not the structure**:
 
 1. Redefine the Objective as an observable outcome with a "Done when" clause.
-   This is the highest-leverage change. It costs three text edits and no
-   renderer change, and it repairs the `/goal` prompt, which already says
-   "optimize for the outcome" but is fed a task-shaped objective.
+   This is the highest-leverage change. The plan text needs three edits and
+   no renderer change. Reaching the `/goal` prompt takes one small renderer
+   edit as well: that prompt says "optimize for the outcome" but is built from
+   the plan title, so it never sees the Objective.
 2. Make Acceptance Criteria prove the outcome. Collapse repo bookkeeping
    (version bump, CHANGELOG, README regeneration) into one ship-gate criterion.
 3. Reframe Steps as milestones, each ending in an observable increment, and
@@ -58,10 +59,12 @@ plus the guidelines it loads. The agent writes a Markdown spec that
 | `## Acceptance Criteria` | yes | falsifiable statements, "describe the *result*" |
 | `## Verification` | yes | end-to-end check of the objective |
 
-The renderer then interpolates the Objective into three prompts: implement
-("Read and implement all steps in the plan..."), goal ("`/goal <objective>`...
-use it as reference, but optimize for the outcome"), and an optional workflow
-prompt. `build` walks the steps in order and ticks `[x]` per step.
+The renderer then builds three prompts from the plan **title**, not the
+Objective (`build-plan-html.mjs` lines 595, 610 and 612): implement ("Read and
+implement all steps in the plan..."), goal ("`/goal <title>`... use it as
+reference, but optimize for the outcome"), and an optional workflow prompt.
+`SKILL.md` describes the goal prompt as `/goal <objective>`, which does not
+match the code. `build` walks the steps in order and ticks `[x]` per step.
 
 ### What the corpus shows
 
@@ -122,10 +125,11 @@ Each of these is a sentence the agent is following faithfully:
    step aligns with the objective". With a task-shaped Objective, every step
    trivially aligns. Nothing asks whether the Objective is an outcome or
    whether the criteria would catch a wrong one.
-7. **The goal prompt inherits the problem.** The `/goal` prompt is the
-   outcome-driven path ("optimize for the outcome"), but it interpolates the
-   Objective verbatim. `/goal Add a --all sweep mode to finalize-plan` is a
-   task with a goal label on it.
+7. **The goal prompt never sees the outcome.** The `/goal` prompt is the
+   outcome-driven path ("optimize for the outcome"), but the renderer fills it
+   with the plan title, and `SKILL.md` documents it as `/goal <objective>`.
+   Either way it gets a deliverable name, such as a title like "Add a `--all`
+   sweep mode to finalize-plan", which is a task with a goal label on it.
 
 ## Recommendation
 
@@ -181,8 +185,12 @@ Before/after, from `add-publish-hub-skill.md`:
   Done when: publishing a plan with a `prototype:` key twice returns one URL
   whose page shows the plan and a working prototype."
 
-The renderer needs no change: the Objective is still one inline paragraph. The
-`/goal` prompt becomes a real goal at no extra cost.
+The renderer parses this without change: the Objective is still one inline
+paragraph. It does not, on its own, fix the `/goal` prompt, because that
+prompt is built from the title (`build-plan-html.mjs` line 610). To carry the
+outcome into `/goal`, also change that line to use the text after the
+Objective's `Done when:`, falling back to the title for older plans, and
+correct `SKILL.md`'s `/goal <objective>` description to match.
 
 ### Change 2: Acceptance Criteria prove the outcome; bookkeeping becomes one gate
 
@@ -272,8 +280,10 @@ not part of this change.
   Mitigation: the mandatory `Done when:` clause has to name an observable
   check. If none can be written, the objective is not ready. That is the same
   bar the principles already set for criteria.
-- **Longer generated prompts.** The Objective is interpolated into three
-  prompts. Keep it to two sentences, which is the current limit.
+- **Longer objectives.** Asking for an outcome plus a `Done when:` check
+  invites longer Objectives. If the `/goal` prompt is switched to the Done-when
+  text, that clause becomes prompt text too. Keep the Objective to two
+  sentences, which is the current limit.
 - **Old plans read differently.** Nothing re-renders them into the new shape,
   and nothing needs to. The change applies to newly authored specs.
   Conversion mode carries existing objectives over as-is, per its
