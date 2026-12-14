@@ -4,12 +4,12 @@ description: Validates a plugin directory's structure before committing. Checks 
 allowed-tools: Glob, Grep, Read
 ---
 
-Check the plugin at `plugins/$ARGUMENTS` for these issues:
+Check the plugin at `kit/plugins/$ARGUMENTS` for these issues:
 
 1. `.claude-plugin/plugin.json` exists and contains a `name` field
 2. `plugin.json` does NOT contain a `version` field (version lives in `marketplace.json` only — if both exist, `plugin.json` silently wins)
 3. Homepage URL in `plugin.json` points to the plugin directory, not the repo root:
-   - Correct: `https://github.com/shawn-sandy/agentics/tree/main/plugins/<name>`
+   - Correct: `https://github.com/shawn-sandy/agentics/tree/main/kit/plugins/<name>`
    - Wrong: `https://github.com/shawn-sandy/agentics`
 4. Plugin has an entry in `.claude-plugin/marketplace.json` with a matching `name`
 5. At least one component directory exists: `commands/`, `skills/`, `agents/`, or `hooks/`

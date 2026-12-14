@@ -5,8 +5,8 @@ description: Runtime-verification recipe for this repo's plan-agent CLI surfaces
 
 # Verifying plan-agent CLI changes at runtime
 
-The runtime surfaces here are the plugin bin CLIs and the HTML pages they
-emit. Do not verify by running the test suite — that is CI's job.
+The runtime surfaces here are plan-agent's Node scripts and the HTML pages
+they emit. Do not verify by running the test suite — that is CI's job.
 
 ## Handles
 

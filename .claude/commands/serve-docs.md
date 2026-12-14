@@ -13,9 +13,9 @@ Start a local HTTP server to browse the Plans gallery and Media library HTML fil
    python3 -c "import socket; s=socket.socket(); s.bind(('',0)); print(s.getsockname()[1]); s.close()"
    ```
 
-2. Resolve the repo root from the current working directory using `git rev-parse --show-toplevel`, then start the server in the background from the `docs/` directory:
+2. Resolve the repo root with `git rev-parse --show-toplevel`, then start the server with the Bash tool's `run_in_background` flag:
    ```bash
-   REPO_ROOT="$(git rev-parse --show-toplevel)" && cd "$REPO_ROOT/docs" && python3 -m http.server <PORT> --bind 127.0.0.1 &
+   python3 -m http.server <PORT> --bind 127.0.0.1 --directory <REPO_ROOT>/docs
    ```
 
 3. Print the URLs for the user:
@@ -27,4 +27,4 @@ Start a local HTTP server to browse the Plans gallery and Media library HTML fil
    open "http://localhost:<PORT>/plans/" 2>/dev/null || xdg-open "http://localhost:<PORT>/plans/" 2>/dev/null || true
    ```
 
-5. Tell the user the server is running and how to stop it (`kill %1` or `kill <PID>`).
+5. Tell the user the server is running and that it stops when its background task is stopped.

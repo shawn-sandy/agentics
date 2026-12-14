@@ -52,10 +52,11 @@ command always passes an explicit ref.
 5. On **Publish**, dispatch and watch:
    ```bash
    gh workflow run publish-dist.yml --repo shawn-sandy/agentics --ref <ref>
-   sleep 5 && gh run list --workflow=publish-dist.yml --repo shawn-sandy/agentics --limit 1
+   gh run list --workflow=publish-dist.yml --repo shawn-sandy/agentics --limit 1
    gh run watch <run-id> --repo shawn-sandy/agentics --exit-status
    ```
-   Report the final status and the run URL.
+   If the new run is not listed yet, run `gh run list` again. Report the final
+   status and the run URL.
 
    If the dispatch or the run fails, report the error verbatim and stop. Do not
    retry, and do not re-dispatch against a different ref to get a green run.
