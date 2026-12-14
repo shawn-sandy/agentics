@@ -56,8 +56,7 @@ Parse `$ARGUMENTS` (or the conversation-derived text on the model path):
 - **`<idea>` (required):** all text that is not a flag. This is the raw idea.
 - **`--dir <path>`** — override the **prompts** directory, where the
   authoritative artifact lands (see *Artifact resolution*). It follows the
-  authoritative artifact, so since 6.0.0 it no longer names the proposals
-  directory.
+  authoritative artifact, so it does not name the proposals directory.
 - **`--tier 0|1|2`** — force a tier instead of inferring one in Step 1. Rarely
   needed; the triage normally picks the tier and escalates/de-escalates as
   research reveals scope.
