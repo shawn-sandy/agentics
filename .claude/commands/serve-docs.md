@@ -15,7 +15,7 @@ Start a local HTTP server to browse the Plans gallery and Media library HTML fil
 
 2. Resolve the repo root with `git rev-parse --show-toplevel`, then start the server with the Bash tool's `run_in_background` flag:
    ```bash
-   python3 -m http.server <PORT> --bind 127.0.0.1 --directory <REPO_ROOT>/docs
+   python3 -m http.server <PORT> --bind 127.0.0.1 --directory "<REPO_ROOT>/docs"
    ```
 
 3. Print the URLs for the user:
