@@ -49,13 +49,21 @@ command always passes an explicit ref.
    default branch say plainly that unmerged content will reach the public mirror.
    Options: **Publish** (dispatch) and **Cancel** (do nothing).
 
-5. On **Publish**, dispatch and watch:
+5. On **Publish**, record the existing run IDs in a scratch file, dispatch, and find the new run:
    ```bash
+   gh run list --workflow=publish-dist.yml --repo shawn-sandy/agentics --limit 20 --json databaseId --jq '.[].databaseId' > <scratch-file>
    gh workflow run publish-dist.yml --repo shawn-sandy/agentics --ref <ref>
-   sleep 5 && gh run list --workflow=publish-dist.yml --repo shawn-sandy/agentics --limit 1
+   gh run list --workflow=publish-dist.yml --repo shawn-sandy/agentics --limit 20 --json databaseId,headBranch
    gh run watch <run-id> --repo shawn-sandy/agentics --exit-status
    ```
-   Report the final status and the run URL.
+   `<scratch-file>` is a file in the scratchpad. After dispatch, keep only runs whose
+   ID is not listed in that file and whose `headBranch` is `<ref>`. If none appears
+   yet, wait about 10 seconds (use a background task, since foreground `sleep` is
+   blocked) and list again. Make at most three list attempts after dispatch. If no
+   new run appears after the third, stop and report that no run was found; do not
+   dispatch again. If more than one new run matches, stop and report all of them;
+   do not pick one. Watch only the single new run ID. Report the final status and
+   the run URL.
 
    If the dispatch or the run fails, report the error verbatim and stop. Do not
    retry, and do not re-dispatch against a different ref to get a green run.

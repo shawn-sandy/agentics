@@ -1,5 +1,15 @@
 # Changelog
 
+## 9.23.1 — history notes removed from two skills (2026-12-14)
+
+### Fixed
+
+- **`plans-library` describes the rule, not a past bug.** The skill's
+  paragraph on its gallery scan no longer retells an old top-level-only
+  `find`. It states the rule: `build-index.sh` walks the tree.
+- **`build-proposal` drops a version note.** The `--dir` flag text no longer
+  says "since 6.0.0". It states the behaviour only.
+
 ## 9.23.0 — plans lead with an outcome, not a task list (2026-12-07)
 
 ### Changed
