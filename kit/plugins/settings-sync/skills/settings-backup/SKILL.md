@@ -382,8 +382,8 @@ prefix="$(git -C "$repo" rev-parse --show-prefix)"
 unpushed_matches() {
   tip="$(git -C "$repo" rev-parse "$branch")"
   git -C "$repo" rev-list "$branch" --not --remotes=origin | while read -r c; do
-    git -C "$repo" -c core.quotePath=false diff-tree --root -r -m --no-commit-id --name-only --diff-filter=AMRT "$c" |
-      while IFS= read -r f; do
+    git -C "$repo" diff-tree --root -r -m -z --no-commit-id --name-only --diff-filter=AMRT "$c" |
+      while IFS= read -r -d '' f; do
         # an approval covers only this run's commit, never an older one
         [ "$c" = "$tip" ] && printf '%s\n' "$included" | grep -qxF -- "${f#"$prefix"}" && continue
         if git -C "$repo" show "$c:$f" 2>/dev/null | LC_ALL=C grep -aciE -e "$re" >/dev/null; then

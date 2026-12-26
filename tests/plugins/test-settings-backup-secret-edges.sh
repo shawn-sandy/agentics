@@ -91,6 +91,16 @@ for SH in bash zsh; do
   check "nothing reached origin"                 eval '! git -C "$TMP/$SH/origin.git" rev-parse -q --verify machines/m1'
   check "push report names the file"             grep -q 'CLAUDE.md' "$OUT"
   check "push output holds no value"             quiet "$OUT"
+  # Names git would C-quote must still be scanned.
+  git -C "$REPO" push -q -f origin main:machines/m1
+  git -C "$REPO" reset -q --hard main
+  mkdir -p "$REPO/hooks"
+  printf 'T=%s\n' "$TOKEN" > "$REPO/hooks/my\"hook\\x\ty.sh"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m odd
+  echo clean > "$REPO/hooks/my\"hook\\x\ty.sh"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m cleaned
+  check "a quoted file name is still scanned"    eval '! run "$PUSH"'
+
   # Approving one file must not let an older commit through.
   printf 'T=%s\n' "$TOKEN" > "$REPO/settings.json"
   git -C "$REPO" add -A && git -C "$REPO" commit -q -m approved
