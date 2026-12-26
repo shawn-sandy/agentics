@@ -72,6 +72,14 @@ for sh in bash zsh; do
     echo "older clean copy" > "$REPO/hooks/turned.sh"
     printf 'T=%s\n' "$TOKEN" > "$DST/turned.sh"
 
+    run_dir() {
+      local s="${SNIPPET//<repo-path>/$REPO}"
+      s="${s//<dir>/$1}"
+      s="${s//<yes|no>/yes}"
+      [ "$copier" = rsync ] || s="${s//command -v rsync/false}"
+      HOME="$base/home" "$sh" -c "$s" >"$base/out" 2>&1
+    }
+
     check "list run succeeds"                 run no
     check "list run names the newer file"     grep -qF 'kept: hooks/turned.sh' "$base/out"
     check "list run names the secret file"    grep -qF 'kept: hooks/deep er/secret [1].sh' "$base/out"
@@ -113,6 +121,12 @@ for sh in bash zsh; do
     check "a name collision is reported"               eval '! run yes'
     check "colliding held-back file is left in place"  grep -qF "$TOKEN" "$DST/clash"
     check "other held-back files are left in place"    grep -qF "$TOKEN" "$DST/zz.sh"
+
+    # A local file where the backup has a folder: leave it alone.
+    mkdir -p "$REPO/rules"; echo r > "$REPO/rules/r.md"
+    printf 'T=%s\n' "$TOKEN" > "$base/home/.claude/rules"
+    check "a file in place of a folder stops restore"  eval '! run_dir rules'
+    check "that file is left alone"                    grep -qF "$TOKEN" "$base/home/.claude/rules"
 
     echo plain > "$MD"
     check "a clean local file is restored"    eval 'run_file yes && grep -qx "older clean copy" "$MD"'

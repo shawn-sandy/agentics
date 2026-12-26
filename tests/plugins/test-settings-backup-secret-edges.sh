@@ -110,6 +110,11 @@ for SH in bash zsh; do
   printf 'T=%s\n' "$TOKEN" > "$REPO/settings.json"
   git -C "$REPO" add -A && git -C "$REPO" commit -q -m approved
   check "an approved file is pushed"             run "$PUSH"
+  # A push that failed earlier: a newer commit sits on top of the approved one.
+  git -C "$REPO" push -q -f origin main:machines/m1
+  echo later > "$REPO/notes.md"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m later
+  check "re-approval covers the older commit"    run "$PUSH"
   APPROVED=
   git -C "$REPO" push -q -f origin main:machines/m1
   git -C "$REPO" reset -q --hard main

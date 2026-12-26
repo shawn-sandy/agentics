@@ -320,6 +320,10 @@ re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,
 stash=""
 src="$repo/$dir"
 dst="$HOME/.claude/$dir"
+if [ -e "$dst" ] && [ ! -d "$dst" ]; then
+  echo "$dst is a file, but the backup has a folder of that name — rename the local one. Nothing changed." >&2
+  exit 1
+fi
 kept="$(
   [ -d "$dst" ] || exit 0
   find -L "$dst" -type f -print0 | while IFS= read -r -d '' f; do

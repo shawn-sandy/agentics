@@ -380,12 +380,12 @@ included=""   # after "Include them": the approved held-back paths, one per line
 re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
 prefix="$(git -C "$repo" rev-parse --show-prefix)"
 unpushed_matches() {
-  tip="$(git -C "$repo" rev-parse "$branch")"
   git -C "$repo" rev-list "$branch" --not --remotes=origin | while read -r c; do
     git -C "$repo" diff-tree --root -r -m -z --no-commit-id --name-only --diff-filter=AMRT "$c" |
       while IFS= read -r -d '' f; do
-        # an approval covers only this run's commit, never an older one
-        [ "$c" = "$tip" ] && printf '%s\n' "$included" | grep -qxF -- "${f#"$prefix"}" && continue
+        # an approval covers only the content as it is now, never an older version
+        printf '%s\n' "$included" | grep -qxF -- "${f#"$prefix"}" &&
+          [ "$(git -C "$repo" rev-parse -q --verify "$c:$f")" = "$(git -C "$repo" rev-parse -q --verify "$branch:$f")" ] && continue
         if git -C "$repo" show "$c:$f" 2>/dev/null | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
           echo "unpushed commit $(git -C "$repo" rev-parse --short "$c"): $f"
         fi
@@ -412,8 +412,8 @@ fi
 
 The block first scans every commit that has not reached `origin`, so a secret
 left in a stranded or earlier local commit is not sent. After "Include them",
-list in `included` only the paths the user approved; they are exempt in this
-run's commit and nowhere else.
+list in `included` only the paths the user approved; their current content is
+exempt, and no other version of them.
 
 A non-zero exit is a **STOP** with the block's message. Never pull, rebase,
 force-push, or rename the machine to get past it: merging would restart the
