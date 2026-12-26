@@ -332,6 +332,14 @@ kept="$(
 [ -z "$kept" ] || printf '%s\n' "$kept" | while IFS= read -r rel; do echo "kept: $dir/$rel"; done
 [ "$apply" = yes ] || exit 0
 if [ -n "$kept" ]; then
+  # a file where the backup has a folder, or the reverse: stop before touching anything
+  printf '%s\n' "$kept" | while IFS= read -r rel; do
+    p="$rel"
+    [ ! -d "$src/$p" ] || exit 1
+    while p="$(dirname "$p")"; [ "$p" != . ]; do
+      [ ! -e "$src/$p" ] || [ -d "$src/$p" ] || exit 1
+    done
+  done || { echo "A held-back file in $dir clashes with a folder or file of the same name in the backup — rename the local one. Nothing changed." >&2; exit 1; }
   stash="$(mktemp -d)" || exit 1
   printf '%s\n' "$kept" | while IFS= read -r rel; do
     mkdir -p "$stash/$(dirname "$rel")" && cp -p "$dst/$rel" "$stash/$rel" || exit 1
@@ -345,7 +353,7 @@ fi
 copied=$?
 if [ -n "$kept" ]; then
   printf '%s\n' "$kept" | while IFS= read -r rel; do
-    [ ! -d "$dst/$rel" ] && mkdir -p "$dst/$(dirname "$rel")" && cp -p "$stash/$rel" "$dst/$rel" || exit 1
+    mkdir -p "$dst/$(dirname "$rel")" && cp -p "$stash/$rel" "$dst/$rel" || exit 1
   done || { echo "Could not put held-back files back; they are saved in $stash" >&2; exit 1; }
   rm -rf "$stash"
 fi

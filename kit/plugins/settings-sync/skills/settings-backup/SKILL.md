@@ -376,12 +376,16 @@ the block names that collision instead of offering a pull.
 ```bash
 repo="<repo-path>"
 branch="machines/<machine-name>"
-included=no   # yes only if the user chose "Include them" in Step 5
+included=""   # after "Include them": the approved held-back paths, one per line
 re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+prefix="$(git -C "$repo" rev-parse --show-prefix)"
 unpushed_matches() {
+  tip="$(git -C "$repo" rev-parse "$branch")"
   git -C "$repo" rev-list "$branch" --not --remotes=origin | while read -r c; do
     git -C "$repo" -c core.quotePath=false diff-tree --root -r -m --no-commit-id --name-only --diff-filter=AMRT "$c" |
       while IFS= read -r f; do
+        # an approval covers only this run's commit, never an older one
+        [ "$c" = "$tip" ] && printf '%s\n' "$included" | grep -qxF -- "${f#"$prefix"}" && continue
         if git -C "$repo" show "$c:$f" 2>/dev/null | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
           echo "unpushed commit $(git -C "$repo" rev-parse --short "$c"): $f"
         fi
@@ -390,7 +394,7 @@ unpushed_matches() {
 }
 if ! git -C "$repo" remote get-url origin >/dev/null 2>&1; then
   echo no-remote
-elif [ "$included" = no ] && found="$(unpushed_matches)" && [ -n "$found" ]; then
+elif found="$(unpushed_matches)" && [ -n "$found" ]; then
   printf '%s\n' "$found" | sort -u | tee -a "$repo/.sync-log"
   echo "Not pushed: commits that have not reached origin hold possible secrets. Nothing was rewritten. Rotate the values, or remove them from those commits, before pushing $branch." >&2
   exit 1
@@ -407,8 +411,9 @@ fi
 ```
 
 The block first scans every commit that has not reached `origin`, so a secret
-left in a stranded or earlier local commit is not sent. Set `included=yes` only
-when the user chose "Include them" in this run.
+left in a stranded or earlier local commit is not sent. After "Include them",
+list in `included` only the paths the user approved; they are exempt in this
+run's commit and nowhere else.
 
 A non-zero exit is a **STOP** with the block's message. Never pull, rebase,
 force-push, or rename the machine to get past it: merging would restart the

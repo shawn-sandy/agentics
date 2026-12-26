@@ -39,6 +39,7 @@ run() {  # $1 marker — runs that block against $REPO, output in $OUT
   [ -n "$s" ] || { echo "FAIL: no bash block after '$1'"; exit 1; }
   s="${s//<repo-path>/$REPO}"
   s="${s//<machine-name>/m1}"
+  s="${s//included=\"\"/included=\"${APPROVED:-}\"}"
   HOME="$HOME_DIR" "$SH" -c "$s" >>"$OUT" 2>&1
 }
 SCAN='**Hold back files that match.**'
@@ -90,6 +91,17 @@ for SH in bash zsh; do
   check "nothing reached origin"                 eval '! git -C "$TMP/$SH/origin.git" rev-parse -q --verify machines/m1'
   check "push report names the file"             grep -q 'CLAUDE.md' "$OUT"
   check "push output holds no value"             quiet "$OUT"
+  # Approving one file must not let an older commit through.
+  printf 'T=%s\n' "$TOKEN" > "$REPO/settings.json"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m approved
+  APPROVED=settings.json
+  check "approval does not cover older commits"  eval '! run "$PUSH"'
+  git -C "$REPO" reset -q --hard main
+  printf 'T=%s\n' "$TOKEN" > "$REPO/settings.json"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m approved
+  check "an approved file is pushed"             run "$PUSH"
+  APPROVED=
+  git -C "$REPO" push -q -f origin main:machines/m1
   git -C "$REPO" reset -q --hard main
   echo clean > "$REPO/CLAUDE.md"
   git -C "$REPO" add -A && git -C "$REPO" commit -q -m clean

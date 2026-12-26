@@ -12,6 +12,8 @@
   `tests/plugins/test-settings-backup-secret-holdback.sh`.
 - **An unpushed commit with a match stops the push.** The push now scans every
   commit that has not reached `origin`, such as one stranded by a rejected push.
+  "Include them" exempts only the approved files, in that run's commit; if that
+  push fails, later runs stay blocked until you run a backup and approve again.
 - **A match in a hand-added repo entry stops the run.** The entry is not a
   backup target, so it is left in place and nothing is committed.
 - **A copy committed by an earlier run is reported, not rewritten.** If it

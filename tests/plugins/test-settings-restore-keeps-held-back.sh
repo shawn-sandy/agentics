@@ -107,6 +107,13 @@ for sh in bash zsh; do
     check "held-back file survives a failed copy"      grep -qF "$TOKEN" "$DST/only-copy.sh"
     chmod 644 "$REPO/hooks/unreadable.sh"
 
+    # The backup has a folder where a held-back file is: change nothing.
+    mkdir -p "$REPO/hooks/clash"; echo y > "$REPO/hooks/clash/y.sh"
+    printf 'T=%s\n' "$TOKEN" > "$DST/clash"; printf 'T=%s\n' "$TOKEN" > "$DST/zz.sh"
+    check "a name collision is reported"               eval '! run yes'
+    check "colliding held-back file is left in place"  grep -qF "$TOKEN" "$DST/clash"
+    check "other held-back files are left in place"    grep -qF "$TOKEN" "$DST/zz.sh"
+
     echo plain > "$MD"
     check "a clean local file is restored"    eval 'run_file yes && grep -qx "older clean copy" "$MD"'
   done
