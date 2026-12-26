@@ -287,6 +287,7 @@ git -C "$repo" ls-files -z --cached --others --exclude-standard |
 while IFS= read -r -d '' f; do
   [ -f "$repo/$f" ] || continue
   lines="$(LC_ALL=C grep -aniE -e "$re" "$repo/$f" | cut -d: -f1 | tr '\n' ',')"
+  [ $? -le 1 ] || { echo "Could not scan $f — nothing may be committed." >&2; exit 1; }
   [ -n "$lines" ] || continue
   case "$f" in
     settings.json|CLAUDE.md|keybindings.json|settings.local.json) ;;
@@ -378,6 +379,7 @@ repo="<repo-path>"
 branch="machines/<machine-name>"
 included=""   # after "Include them": the approved held-back paths, one per line
 re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+set -o pipefail
 prefix="$(git -C "$repo" rev-parse --show-prefix)"
 unpushed_matches() {
   git -C "$repo" rev-list "$branch" --not --remotes=origin | while read -r c; do
@@ -386,15 +388,22 @@ unpushed_matches() {
         # an approval covers only the content as it is now, never an older version
         printf '%s\n' "$included" | grep -qxF -- "${f#"$prefix"}" &&
           [ "$(git -C "$repo" rev-parse -q --verify "$c:$f")" = "$(git -C "$repo" rev-parse -q --verify "$branch:$f")" ] && continue
-        if git -C "$repo" show "$c:$f" 2>/dev/null | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
+        entry="$(git -C "$repo" ls-tree --full-tree "$c" -- "$f")" || exit 1
+        case "$entry" in 160000\ *) continue ;; esac   # nested repo: no content here
+        git -C "$repo" cat-file blob "$c:$f" >/dev/null || exit 1
+        if git -C "$repo" cat-file blob "$c:$f" | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
           echo "unpushed commit $(git -C "$repo" rev-parse --short "$c"): $f"
         fi
-      done
+      done || exit 1
   done
 }
+found=""
+if git -C "$repo" remote get-url origin >/dev/null 2>&1; then
+  found="$(unpushed_matches)" || { echo "Not pushed: the scan of unpushed commits failed — see git's message above." >&2; exit 1; }
+fi
 if ! git -C "$repo" remote get-url origin >/dev/null 2>&1; then
   echo no-remote
-elif found="$(unpushed_matches)" && [ -n "$found" ]; then
+elif [ -n "$found" ]; then
   printf '%s\n' "$found" | sort -u | tee -a "$repo/.sync-log"
   echo "Not pushed: commits that have not reached origin hold possible secrets. Nothing was rewritten. Rotate the values, or remove them from those commits, before pushing $branch." >&2
   exit 1

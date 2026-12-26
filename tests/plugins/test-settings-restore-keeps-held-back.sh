@@ -128,6 +128,21 @@ for sh in bash zsh; do
     check "a file in place of a folder stops restore"  eval '! run_dir rules'
     check "that file is left alone"                    grep -qF "$TOKEN" "$base/home/.claude/rules"
 
+    # A newline in a held-back name must not split it into two other files.
+    mkdir -p "$REPO/agents" "$base/home/.claude/agents"
+    echo a > "$REPO/agents/keep.md"
+    echo one > "$base/home/.claude/agents/first"; echo two > "$base/home/.claude/agents/second"
+    nl="$base/home/.claude/agents/first
+second"
+    printf 'T=%s\n' "$TOKEN" > "$nl"
+    run_dir agents || true
+    check "a newline-named held-back file survives"    grep -qF "$TOKEN" "$nl"
+
+    # A local file beside the destination must survive the replace.
+    printf 'T=%s\n' "$TOKEN" > "$MD.new"; echo plain > "$MD"
+    run_file yes
+    check "a neighbouring .new file is left alone"     grep -qF "$TOKEN" "$MD.new"
+
     echo plain > "$MD"
     check "a clean local file is restored"    eval 'run_file yes && grep -qx "older clean copy" "$MD"'
   done

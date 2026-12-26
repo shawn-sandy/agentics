@@ -121,6 +121,32 @@ for SH in bash zsh; do
   echo clean > "$REPO/CLAUDE.md"
   git -C "$REPO" add -A && git -C "$REPO" commit -q -m clean
   check "a clean branch still pushes"            run "$PUSH"
+
+  # A scan that cannot read a file must stop, not pass it.
+  REPO="$TMP/$SH/unreadable"; OUT="$TMP/$SH/unreadable.out"; init "$REPO"
+  mkdir -p "$REPO/rules"; printf 'T=%s\n' "$TOKEN" > "$REPO/rules/r.md"; chmod 000 "$REPO/rules/r.md"
+  check "unreadable file stops the scan"         eval '! run "$SCAN"'
+  chmod 644 "$REPO/rules/r.md"
+
+  # The same for an unpushed object that cannot be read.
+  REPO="$TMP/$SH/broken"; OUT="$TMP/$SH/broken.out"; init "$REPO"
+  git -c init.defaultBranch=main init -q --bare "$TMP/$SH/broken.git"
+  git -C "$REPO" remote add origin "$TMP/$SH/broken.git"
+  git -C "$REPO" switch -q -c machines/m1
+  echo plain > "$REPO/CLAUDE.md"
+  git -C "$REPO" add -A && git -C "$REPO" commit -q -m one
+  blob="$(git -C "$REPO" rev-parse HEAD:CLAUDE.md)"
+  obj="$REPO/.git/objects/${blob:0:2}/${blob:2}"
+  chmod 000 "$obj"
+  check "unreadable object stops the push"       eval '! run "$PUSH"'
+  check "the failed scan is what stopped it"     grep -q 'scan of unpushed commits failed' "$OUT"
+  chmod 444 "$obj"
+
+  # A nested repo is a gitlink with no object here; it must not block the push.
+  init "$REPO/skills/nested"
+  git -C "$REPO/skills/nested" commit -q --allow-empty -m inner
+  git -C "$REPO" add -A >/dev/null 2>&1 && git -C "$REPO" commit -q -m nested
+  check "a nested repo does not block the push"  run "$PUSH"
 done
 
 # One pattern, everywhere it is written.

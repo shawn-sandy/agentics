@@ -300,7 +300,8 @@ if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then
   [ $? -eq 1 ] || { echo "kept: <file> (local file has a possible secret)"; exit 0; }
 fi
 [ "$apply" = yes ] || exit 0
-cp -pL "$src" "$dst.new" && mv "$dst.new" "$dst"
+tmp="$(mktemp "$dst.XXXXXX")" || exit 1
+cp -pL "$src" "$tmp" && mv "$tmp" "$dst" || { rm -f "$tmp"; exit 1; }
 ```
 
 **Directories** — mirror each one with the block below, never with a bare
@@ -330,7 +331,10 @@ kept="$(
     rel="${f#"$dst"/}"
     cmp -s "$src/$rel" "$f" && continue
     LC_ALL=C grep -aqiE -e "$re" "$f"
-    [ $? -eq 1 ] || printf '%s\n' "$rel"
+    [ $? -eq 1 ] && continue
+    # the list below is one name per line
+    [[ "$rel" != *$'\n'* ]] || { echo "A held-back file name in $dir holds a line break — rename it." >&2; exit 1; }
+    printf '%s\n' "$rel"
   done
 )" || { echo "Could not check $dst — nothing changed." >&2; exit 1; }
 [ -z "$kept" ] || printf '%s\n' "$kept" | while IFS= read -r rel; do echo "kept: $dir/$rel"; done
