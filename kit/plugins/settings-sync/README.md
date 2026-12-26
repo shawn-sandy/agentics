@@ -6,9 +6,11 @@ Routine-compatible for automated backups.
 ## Features
 
 - **settings-backup** — copies settings to a git repo, commits, and pushes, each
-  machine to its own `machines/<name>` branch
+  machine to its own `machines/<name>` branch. A file that matches a secret
+  pattern is held back and reported
 - **settings-restore** — asks which machine to restore from, then restores its
-  settings locally while keeping this machine's `permissions` and `autoMode`
+  settings locally while keeping this machine's `permissions` and `autoMode`,
+  and any local file with a possible secret
 
 ### What gets backed up
 
@@ -208,8 +210,8 @@ settings-sync/
 Activates when the user asks to back up, save, or sync their settings.
 
 Steps: resolve repo path and machine name, validate/init git repo, switch to
-`machines/<machine>`, untrack already-ignored files, scan for secrets, copy
-files, commit only when something changed, push the machine branch on every
+`machines/<machine>`, untrack already-ignored files, copy files, scan the
+copies for secrets and hold back matches, commit only when something changed, push the machine branch on every
 run.
 
 Handles missing files gracefully. Uses rsync with cp fallback. A no-change run

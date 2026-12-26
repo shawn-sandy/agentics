@@ -224,6 +224,14 @@ already created a `settings.json` without any `permissions`.
   counts. (`diff -rq` alone misses unchanged files and local-only deletions.)
 - Summarize as: `rules/ — 5 files (1 new, 1 modified, 2 unchanged, 1 deleted)`
 
+**Local files with a possible secret.** `settings-backup` holds these back, so
+the backup has no copy of them or only an older one. Run the two Step 6 blocks,
+**Copy a file, keeping a local secret.** for each file entry (`<source>` is the
+repo copy) and **Copy a directory, keeping local-only secrets.** for each
+directory, with `no` for `<yes|no>`; they change nothing. Show each `kept:`
+path as `! kept (local file has a possible secret)`, not `~ modified` or
+`- deleted`, and tell the user the backup's version of it will not arrive.
+
 Present the summary:
 
 ```
@@ -276,32 +284,98 @@ command -v rsync >/dev/null 2>&1
 Work through the list built in Step 3, treating each entry as a file or a
 directory — except `settings.json`, which is never copied whole (below).
 
-**If rsync is available:**
+**Files** — copy each file entry with the block below, never with a bare
+`cp` or `rsync`. `<source>` is `<repo-path>/<file>`; for `settings.json` it is
+the merged temp file described below.
+
+**Copy a file, keeping a local secret.**
 
 ```bash
-# file entry
-rsync -aL "<repo-path>/<file>" "$HOME/.claude/<file>"
-# directory entry — trailing slashes and --delete mirror the backup exactly
-rsync -aL --delete "<repo-path>/<dir>/" "$HOME/.claude/<dir>/"
+src="<source>"
+dst="$HOME/.claude/<file>"
+apply=<yes|no>
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then
+  LC_ALL=C grep -aqiE -e "$re" "$dst"
+  [ $? -eq 1 ] || { echo "kept: <file> (local file has a possible secret)"; exit 0; }
+fi
+[ "$apply" = yes ] || exit 0
+tmp="$(mktemp "$dst.XXXXXX")" || exit 1
+cp -pL "$src" "$tmp" && mv "$tmp" "$dst" || { rm -f "$tmp"; exit 1; }
 ```
 
-**If rsync is not available (cp fallback):**
+**Directories** — mirror each one with the block below, never with a bare
+`rsync --delete` or `rm -rf`. It mirrors the backup, except that a local file
+matching a secret pattern is neither deleted nor overwritten:
+`settings-backup` holds these back, so the local file may be the only current
+copy. It uses `rsync`, or `cp` without it.
 
-For each file target: `cp -fL "<repo-path>/<file>" "$HOME/.claude/<file>"`.
-For each directory target, remove then replace to mirror rsync `--delete`:
+**Copy a directory, keeping local-only secrets.**
 
 ```bash
-rm -rf "$HOME/.claude/<dir>" && cp -aL "<repo-path>/<dir>" "$HOME/.claude/<dir>"
+set -o pipefail
+repo="<repo-path>"
+dir="<dir>"
+apply=<yes|no>
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+stash=""
+src="$repo/$dir"
+dst="$HOME/.claude/$dir"
+if [ -e "$dst" ] && [ ! -d "$dst" ]; then
+  echo "$dst is a file, but the backup has a folder of that name — rename the local one. Nothing changed." >&2
+  exit 1
+fi
+kept="$(
+  [ -d "$dst" ] || exit 0
+  find -L "$dst" -type f -print0 | while IFS= read -r -d '' f; do
+    rel="${f#"$dst"/}"
+    cmp -s "$src/$rel" "$f" && continue
+    LC_ALL=C grep -aqiE -e "$re" "$f"
+    [ $? -eq 1 ] && continue
+    # the list below is one name per line
+    [[ "$rel" != *$'\n'* ]] || { echo "A held-back file name in $dir holds a line break — rename it." >&2; exit 1; }
+    printf '%s\n' "$rel"
+  done
+)" || { echo "Could not check $dst — nothing changed." >&2; exit 1; }
+[ -z "$kept" ] || printf '%s\n' "$kept" | while IFS= read -r rel; do echo "kept: $dir/$rel"; done
+[ "$apply" = yes ] || exit 0
+if [ -n "$kept" ]; then
+  # a file where the backup has a folder, or the reverse: stop before touching anything
+  printf '%s\n' "$kept" | while IFS= read -r rel; do
+    p="$rel"
+    [ ! -d "$src/$p" ] || exit 1
+    while p="$(dirname "$p")"; [ "$p" != . ]; do
+      [ ! -e "$src/$p" ] || [ -d "$src/$p" ] || exit 1
+    done
+  done || { echo "A held-back file in $dir clashes with a folder or file of the same name in the backup — rename the local one. Nothing changed." >&2; exit 1; }
+  stash="$(mktemp -d)" || exit 1
+  printf '%s\n' "$kept" | while IFS= read -r rel; do
+    mkdir -p "$stash/$(dirname "$rel")" && cp -p "$dst/$rel" "$stash/$rel" || exit 1
+  done || exit 1
+fi
+if command -v rsync >/dev/null 2>&1; then
+  rsync -aL --delete "$src/" "$dst/"
+else
+  rm -rf "$dst" && cp -aL "$src" "$dst"
+fi
+copied=$?
+if [ -n "$kept" ]; then
+  printf '%s\n' "$kept" | while IFS= read -r rel; do
+    mkdir -p "$dst/$(dirname "$rel")" && cp -p "$stash/$rel" "$dst/$rel" || exit 1
+  done || { echo "Could not put held-back files back; they are saved in $stash" >&2; exit 1; }
+  rm -rf "$stash"
+fi
+[ "$copied" -eq 0 ] || { echo "Copy of $dir failed. Held-back files are still in place." >&2; exit 1; }
 ```
 
-Quote both sides. `~` does not expand inside quotes, so use `$HOME` for the
+Quote paths. `~` does not expand inside quotes, so use `$HOME` for the
 destination.
 
 Restore executable bits as stored — `hooks/` scripts are invoked directly by
 Claude Code and are inert without them (`-a` preserves this on both paths).
 
-If the `cp` fails after `rm -rf`, report the error immediately — the user can
-re-run restore to recover from the backup repo.
+If the block exits non-zero, report its message immediately — re-running
+restore recovers the backed-up files.
 
 Skip any source that does not exist in the repo — do not error.
 
@@ -333,15 +407,15 @@ fi
 ```
 
 Write its output to `"$HOME/.claude/.settings.json.restore"` and, on exit 0,
-copy that file to `"$HOME/.claude/settings.json.new"` and `mv` the copy onto
-`"$HOME/.claude/settings.json"` — one atomic replace, so a crash never leaves a
-half-written file — keeping `.settings.json.restore` for Step 7. On a non-zero exit, delete the temp file, leave the local file
-untouched, and record `FAILED: settings.json (<the block's error>)` — never
-fall back to copying the backup file, which would silently drop this machine's
-rules.
+run **Copy a file, keeping a local secret.** with that file as `<source>` — it
+replaces `settings.json` in one `mv`, so a crash never leaves a half-written
+file, or keeps the local one. Keep `.settings.json.restore` for Step 7. On a
+non-zero exit, delete the temp file, leave the local file untouched, and record
+`FAILED: settings.json (<the block's error>)` — never fall back to copying the
+backup file, which would silently drop this machine's rules.
 
 If `includeLocalSettings` is true and `settings.local.json` exists in the repo,
-copy it as well.
+copy it with the same file block.
 
 If the user chose "Restore new and modified only", skip files/directories where
 the diff status was `unchanged`.
@@ -353,7 +427,9 @@ that scrolled past, or a lost executable bit leaves a partial restore that
 would otherwise be reported as complete.
 
 Re-run the Step 4 comparison for **every entry that was restored** (skip
-entries the user excluded in Step 5):
+entries the user excluded in Step 5). A `kept:` path differs from the backup on
+purpose: it is not FAILED, and is reported as kept, not verified. Delete
+`.settings.json.restore` even when `settings.json` was kept.
 
 - **Files** — compare against the repo copy with `diff -q`. Anything other
   than identical → `FAILED: <entry>`.
@@ -381,7 +457,7 @@ find -L "$src" -type f -perm -u+x | while IFS= read -r f; do
 done
 ```
 
-Empty output passes. Every path it prints is
+Empty output passes; ignore any path reported as `kept:`. Every other path it prints is
 `FAILED: hooks/<file> (lost execute bit — executable in the backup, not
 locally; a non-executable hook is silently inert)`.
 
@@ -450,6 +526,7 @@ Restore INCOMPLETE — verification failed for <n> of <total> entries.
   Verified: <count> files (<list>)
   Skipped (not in backup): <list or "none">
   Skipped (unchanged): <list or "none">
+  Kept local (possible secrets, backup version not applied): <list or "none">
 
 Re-run restore to retry the failed entries — the backup repo is unchanged.
 ```
@@ -462,6 +539,7 @@ Settings restored and verified from <repo-path>.
   Verified: <count> files (<list>)
   Skipped (not in backup): <list or "none">
   Skipped (unchanged): <list or "none">
+  Kept local (possible secrets, backup version not applied): <list or "none">
 
 NOTE: Restored settings take effect after restarting Claude Code.
 Restart your session or run `claude` again to pick up the changes.
