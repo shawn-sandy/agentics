@@ -50,5 +50,5 @@ These are auto-generated, machine-specific, or reinstallable:
 - **Symlinked skill folders**: a skill the skills CLI installed elsewhere and linked into `~/.claude/skills/` is copied as a real folder; it works after restore, but the CLI no longer tracks it, so re-link it on a new machine
 - **Missing sources**: skip silently when copying — not every user has all targets — but remove that target from the backup repo, so a machine branch started from another branch's tree mirrors this machine (`settings.local.json` counts as missing unless `includeLocalSettings` is on)
 - **Permissions**: preserve source permissions (`-a` flag on both cp and rsync)
-- **Possible secrets**: backup holds back a file that matches a secret pattern, and restore keeps a local file that matches and is not in the backup
+- **Possible secrets**: backup holds back a file that matches a secret pattern, and restore never deletes or overwrites a local file that matches
 - **Path safety**: always quote paths in shell commands

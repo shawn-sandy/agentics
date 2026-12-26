@@ -10,7 +10,7 @@ Routine-compatible for automated backups.
   pattern is held back and reported
 - **settings-restore** — asks which machine to restore from, then restores its
   settings locally while keeping this machine's `permissions` and `autoMode`,
-  and any local-only file with a possible secret
+  and any local file with a possible secret
 
 ### What gets backed up
 

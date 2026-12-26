@@ -17,12 +17,17 @@
   base64 string counts only when assigned to a `secret`, `token`, `password`,
   or `api_key` name. `sk_live_` keys, which `sk-` never matched, are listed.
 
-- **Restore no longer deletes a held-back file.** A file that was never
-  committed is absent from the backup, and mirroring its folder removed the
-  only copy. Restore now keeps any local file that the backup lacks and that
-  matches the same patterns, and reports it as kept. Pinned by
-  `tests/plugins/test-settings-restore-keeps-held-back.sh`. Update the plugin
-  on each machine you restore on.
+- **Restore no longer deletes or overwrites a held-back file.** The backup has
+  no copy of it, or only an older clean one, so mirroring removed or replaced
+  the newer local value. Restore now keeps any local file that matches the same
+  patterns and differs from the backup, and says so in the preview and report.
+  Pinned by `tests/plugins/test-settings-restore-keeps-held-back.sh`. Update
+  the plugin on each machine you restore on.
+
+### Note
+
+A `settings.json` that holds a secret is now kept whole, so none of the
+backup's settings reach it. Move the secret out of the file to sync it again.
 
 ## v1.3.1 — 2026-10-28 — Restore returns to this machine's branch
 
