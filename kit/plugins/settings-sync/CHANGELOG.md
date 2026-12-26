@@ -17,11 +17,12 @@
   base64 string counts only when assigned to a `secret`, `token`, `password`,
   or `api_key` name. `sk_live_` keys, which `sk-` never matched, are listed.
 
-### Note
-
-A held-back file that was never committed is absent from the backup, so
-restoring its folder onto the same machine would delete it. The restore preview
-lists it as `- deleted`.
+- **Restore no longer deletes a held-back file.** A file that was never
+  committed is absent from the backup, and mirroring its folder removed the
+  only copy. Restore now keeps any local file that the backup lacks and that
+  matches the same patterns, and reports it as kept. Pinned by
+  `tests/plugins/test-settings-restore-keeps-held-back.sh`. Update the plugin
+  on each machine you restore on.
 
 ## v1.3.1 — 2026-10-28 — Restore returns to this machine's branch
 
