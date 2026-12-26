@@ -100,6 +100,13 @@ for sh in bash zsh; do
     check "file list run names it"            eval 'run_file no && grep -qF "kept: CLAUDE.md" "$base/out"'
     check "file restore keeps the local one"  eval 'run_file yes && grep -qF "$TOKEN" "$MD"'
     check "file output holds no secret value" bash -c '! grep -qF -- "$1" "$2"' _ "$TOKEN" "$base/out"
+    # A copy that fails part-way must still leave the held-back file in place.
+    echo x > "$REPO/hooks/unreadable.sh"; chmod 000 "$REPO/hooks/unreadable.sh"
+    printf 'T=%s\n' "$TOKEN" > "$DST/only-copy.sh"
+    check "a failed copy is reported"                  eval '! run yes'
+    check "held-back file survives a failed copy"      grep -qF "$TOKEN" "$DST/only-copy.sh"
+    chmod 644 "$REPO/hooks/unreadable.sh"
+
     echo plain > "$MD"
     check "a clean local file is restored"    eval 'run_file yes && grep -qx "older clean copy" "$MD"'
   done

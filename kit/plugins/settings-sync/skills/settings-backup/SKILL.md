@@ -282,14 +282,26 @@ needs no decision. It prints file paths and line numbers only — never open,
 ```bash
 set -o pipefail
 repo="<repo-path>"
-re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
-git -C "$repo" ls-files -z --cached --others --exclude-standard -- settings.json CLAUDE.md keybindings.json settings.local.json rules commands skills hooks agents output-styles scripts reference |
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+git -C "$repo" ls-files -z --cached --others --exclude-standard |
 while IFS= read -r -d '' f; do
   [ -f "$repo/$f" ] || continue
   lines="$(LC_ALL=C grep -aniE -e "$re" "$repo/$f" | cut -d: -f1 | tr '\n' ',')"
   [ -n "$lines" ] || continue
-  if git -C "$repo" cat-file -e "HEAD:$f" 2>/dev/null; then
-    if git -C "$repo" show "HEAD:$f" | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
+  case "$f" in
+    settings.json|CLAUDE.md|keybindings.json|settings.local.json) ;;
+    rules/*|commands/*|skills/*|hooks/*|agents/*|output-styles/*|scripts/*|reference/*) ;;
+    *) # not a backup target, so it may be the only copy: never remove it
+      if git -C "$repo" ls-files --error-unmatch -- "$f" >/dev/null 2>&1 &&
+        git -C "$repo" diff --quiet HEAD -- "$f"; then
+        printf 'possible secret: %s (line %s) — ALREADY COMMITTED, not a backup target; rotate it\n' "$f" "${lines%,}" | tee -a "$repo/.sync-log"
+        continue
+      fi
+      printf 'STOP: %s (line %s) has a possible secret and is not a backup target — edit or remove it in the backup repo\n' "$f" "${lines%,}" | tee -a "$repo/.sync-log"
+      exit 1 ;;
+  esac
+  if git -C "$repo" cat-file -e "HEAD:./$f" 2>/dev/null; then
+    if git -C "$repo" show "HEAD:./$f" | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
       state="ALREADY COMMITTED with a matching value — rotate it; history is not rewritten"
     else
       state="earlier copy kept in the backup"
@@ -305,7 +317,8 @@ while IFS= read -r -d '' f; do
 done
 ```
 
-A non-zero exit is a **STOP**: do not commit.
+A non-zero exit is a **STOP**: do not commit. It also stops on a match in a
+hand-added repo entry that is not a backup target, which it leaves in place.
 
 If nothing was held back, continue. Otherwise, **in routine mode** (no
 interactive prompts) continue as is — the block already logged each file to
@@ -363,8 +376,24 @@ the block names that collision instead of offering a pull.
 ```bash
 repo="<repo-path>"
 branch="machines/<machine-name>"
+included=no   # yes only if the user chose "Include them" in Step 5
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+unpushed_matches() {
+  git -C "$repo" rev-list "$branch" --not --remotes=origin | while read -r c; do
+    git -C "$repo" -c core.quotePath=false diff-tree --root -r -m --no-commit-id --name-only --diff-filter=AMRT "$c" |
+      while IFS= read -r f; do
+        if git -C "$repo" show "$c:$f" 2>/dev/null | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
+          echo "unpushed commit $(git -C "$repo" rev-parse --short "$c"): $f"
+        fi
+      done
+  done
+}
 if ! git -C "$repo" remote get-url origin >/dev/null 2>&1; then
   echo no-remote
+elif [ "$included" = no ] && found="$(unpushed_matches)" && [ -n "$found" ]; then
+  printf '%s\n' "$found" | sort -u | tee -a "$repo/.sync-log"
+  echo "Not pushed: commits that have not reached origin hold possible secrets. Nothing was rewritten. Rotate the values, or remove them from those commits, before pushing $branch." >&2
+  exit 1
 elif git -C "$repo" push -q -u origin "$branch"; then
   echo pushed
 elif git -C "$repo" fetch -q origin "$branch" 2>/dev/null \
@@ -376,6 +405,10 @@ else
   exit 1
 fi
 ```
+
+The block first scans every commit that has not reached `origin`, so a secret
+left in a stranded or earlier local commit is not sent. Set `included=yes` only
+when the user chose "Include them" in this run.
 
 A non-zero exit is a **STOP** with the block's message. Never pull, rebase,
 force-push, or rename the machine to get past it: merging would restart the

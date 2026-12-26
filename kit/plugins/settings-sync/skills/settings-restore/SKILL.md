@@ -294,7 +294,7 @@ the merged temp file described below.
 src="<source>"
 dst="$HOME/.claude/<file>"
 apply=<yes|no>
-re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
 if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then
   LC_ALL=C grep -aqiE -e "$re" "$dst"
   [ $? -eq 1 ] || { echo "kept: <file> (local file has a possible secret)"; exit 0; }
@@ -316,7 +316,7 @@ set -o pipefail
 repo="<repo-path>"
 dir="<dir>"
 apply=<yes|no>
-re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)[a-z0-9_-]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
 stash=""
 src="$repo/$dir"
 dst="$HOME/.claude/$dir"
@@ -341,13 +341,15 @@ if command -v rsync >/dev/null 2>&1; then
   rsync -aL --delete "$src/" "$dst/"
 else
   rm -rf "$dst" && cp -aL "$src" "$dst"
-fi || { echo "Copy of $dir failed.${stash:+ Held-back files are saved in $stash}" >&2; exit 1; }
+fi
+copied=$?
 if [ -n "$kept" ]; then
   printf '%s\n' "$kept" | while IFS= read -r rel; do
-    mkdir -p "$dst/$(dirname "$rel")" && cp -p "$stash/$rel" "$dst/$rel" || exit 1
+    [ ! -d "$dst/$rel" ] && mkdir -p "$dst/$(dirname "$rel")" && cp -p "$stash/$rel" "$dst/$rel" || exit 1
   done || { echo "Could not put held-back files back; they are saved in $stash" >&2; exit 1; }
   rm -rf "$stash"
 fi
+[ "$copied" -eq 0 ] || { echo "Copy of $dir failed. Held-back files are still in place." >&2; exit 1; }
 ```
 
 Quote paths. `~` does not expand inside quotes, so use `$HOME` for the
@@ -410,7 +412,8 @@ would otherwise be reported as complete.
 
 Re-run the Step 4 comparison for **every entry that was restored** (skip
 entries the user excluded in Step 5). A `kept:` path differs from the backup on
-purpose: it is not FAILED, and is reported as kept, not verified.
+purpose: it is not FAILED, and is reported as kept, not verified. Delete
+`.settings.json.restore` even when `settings.json` was kept.
 
 - **Files** — compare against the repo copy with `diff -q`. Anything other
   than identical → `FAILED: <entry>`.
@@ -438,7 +441,7 @@ find -L "$src" -type f -perm -u+x | while IFS= read -r f; do
 done
 ```
 
-Empty output passes. Every path it prints is
+Empty output passes; ignore any path reported as `kept:`. Every other path it prints is
 `FAILED: hooks/<file> (lost execute bit — executable in the backup, not
 locally; a non-executable hook is silently inert)`.
 

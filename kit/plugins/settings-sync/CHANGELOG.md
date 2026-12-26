@@ -10,12 +10,17 @@
   last committed version, a new one is left out. The report and `.sync-log`
   name the file and line numbers, never the value. Pinned by
   `tests/plugins/test-settings-backup-secret-holdback.sh`.
+- **An unpushed commit with a match stops the push.** The push now scans every
+  commit that has not reached `origin`, such as one stranded by a rejected push.
+- **A match in a hand-added repo entry stops the run.** The entry is not a
+  backup target, so it is left in place and nothing is committed.
 - **A copy committed by an earlier run is reported, not rewritten.** If it
   matches too, the report says `ALREADY COMMITTED`: rotate the secret.
 - **Narrower patterns, since a match now blocks a file.** Token prefixes need a
   token-length tail (`task-management` no longer matches `sk-`), and a long
-  base64 string counts only when assigned to a `secret`, `token`, `password`,
-  or `api_key` name. `sk_live_` keys, which `sk-` never matched, are listed.
+  base64 string counts only when assigned to a name containing `secret`,
+  `token`, `password`, or `api_key`. A long value with no such name is no longer
+  matched. `sk_live_` keys, which `sk-` never matched, are listed.
 
 - **Restore no longer deletes or overwrites a held-back file.** The backup has
   no copy of it, or only an older clean one, so mirroring removed or replaced
