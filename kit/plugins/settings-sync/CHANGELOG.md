@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.3.2 — 2026-12-26 — Files with possible secrets stay out of the backup
+
+### Fixed
+
+- **Routine mode no longer commits a file it flagged.** A secret-pattern match
+  was logged to `.sync-log` and then committed and pushed anyway. The scan now
+  runs on the copied files and holds back each match: a tracked file keeps its
+  last committed version, a new one is left out. The report and `.sync-log`
+  name the file and line numbers, never the value. Pinned by
+  `tests/plugins/test-settings-backup-secret-holdback.sh`.
+- **A copy committed by an earlier run is reported, not rewritten.** If it
+  matches too, the report says `ALREADY COMMITTED`: rotate the secret.
+- **Narrower patterns, since a match now blocks a file.** Token prefixes need a
+  token-length tail (`task-management` no longer matches `sk-`), and a long
+  base64 string counts only when assigned to a `secret`, `token`, `password`,
+  or `api_key` name. `sk_live_` keys, which `sk-` never matched, are listed.
+
+### Note
+
+A held-back file that was never committed is absent from the backup, so
+restoring its folder onto the same machine would delete it. The restore preview
+lists it as `- deleted`.
+
 ## v1.3.1 — 2026-10-28 — Restore returns to this machine's branch
 
 ### Fixed

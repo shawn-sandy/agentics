@@ -201,37 +201,7 @@ Build the list of sources from the file manifest:
 For each source, check if it exists before attempting to copy. Track which
 sources were found and which were skipped.
 
-### Step 4 — Secret scan (every backup)
-
-Run this scan on **every** backup, not just the first. A token added to
-`settings.json` (or a hook script) after the initial commit would otherwise be
-pushed unattended on every subsequent routine run with no scan and no warning.
-The scan is a fast grep over a handful of text files — the cost is negligible.
-
-Scan every source in the Step 3 file list (files directly, directories
-recursively) for common secret patterns:
-
-- `sk-` (API keys — covers `sk-ant-…` Anthropic keys and `sk_live_` Stripe keys)
-- `ghp_`, `ghs_`, `gho_`, `github_pat_` (GitHub tokens)
-- `glpat-` (GitLab tokens)
-- `AKIA` (AWS access keys)
-- `AIza` (Google API keys)
-- `xoxb-`, `xoxp-` (Slack tokens)
-- `hooks.slack.com/services/` (Slack webhook URLs)
-- Strings that look like base64-encoded secrets (40+ chars of `[A-Za-z0-9+/=]`)
-
-If any matches are found, warn the user:
-
-> "Found potential secrets in <file> (patterns: sk-, ghp_). If this
-> repo has a public remote, these could be exposed. Continue with backup?"
-
-Use `AskUserQuestion` with options: "Continue", "Skip the flagged files",
-"Cancel backup". **In routine mode** (no interactive prompts), log the warning
-to `.sync-log` **with the matched pattern and file path** so the exposure is
-discoverable later, then continue — the user accepted the risk by scheduling
-the routine.
-
-### Step 5 — Copy files to the repo
+### Step 4 — Copy files to the repo
 
 **Copy the targets.** One block copies every Step 3 source that exists. With
 rsync, `-aL` follows symlinks and `--delete` is scoped to each target
@@ -293,6 +263,58 @@ done
 Do **not** delete them — a hand-added entry is deliberate. Carry the list to
 Step 7 so the user can remove each one from the repo or add it to the
 manifest.
+
+### Step 5 — Secret scan (every backup)
+
+Run this scan on **every** backup, not just the first. A token added to
+`settings.json` (or a hook script) after the initial commit would otherwise be
+pushed unattended by the next routine run.
+
+The block scans the copies in the repo, which are what Step 6 would commit, and
+**holds back** every file that matches: a tracked file goes back to its last
+committed version, a new one is deleted from the repo. Files under `~/.claude/`
+are never touched. It runs before anyone is asked anything, so routine mode
+needs no decision. It prints file paths and line numbers only — never open,
+`grep`, or `diff` a held-back file in a way that prints the matching line.
+
+**Hold back files that match.**
+
+```bash
+set -o pipefail
+repo="<repo-path>"
+re='(^|[^a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pso]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[bp]-[0-9a-z-]{10,}|hooks\.slack\.com/services/[a-z0-9/]{20,}|(secret|token|password|api_?key)["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?[a-z0-9+/=_-]{40,}'
+git -C "$repo" ls-files -z --cached --others --exclude-standard -- settings.json CLAUDE.md keybindings.json settings.local.json rules commands skills hooks agents output-styles scripts reference |
+while IFS= read -r -d '' f; do
+  [ -f "$repo/$f" ] || continue
+  lines="$(LC_ALL=C grep -aniE -e "$re" "$repo/$f" | cut -d: -f1 | tr '\n' ',')"
+  [ -n "$lines" ] || continue
+  if git -C "$repo" cat-file -e "HEAD:$f" 2>/dev/null; then
+    if git -C "$repo" show "HEAD:$f" | LC_ALL=C grep -aciE -e "$re" >/dev/null; then
+      state="ALREADY COMMITTED with a matching value — rotate it; history is not rewritten"
+    else
+      state="earlier copy kept in the backup"
+    fi
+    git -C "$repo" --literal-pathspecs checkout -q HEAD -- "$f" || exit 1
+  else
+    state="not in the backup"
+    git -C "$repo" --literal-pathspecs rm -q --cached --force --ignore-unmatch -- "$f" || exit 1
+    rm -f "$repo/$f" || exit 1
+    (cd "$repo" && rmdir -p "$(dirname "$f")" 2>/dev/null) || true
+  fi
+  printf 'held back: %s (line %s) — %s\n' "$f" "${lines%,}" "$state" | tee -a "$repo/.sync-log"
+done
+```
+
+A non-zero exit is a **STOP**: do not commit.
+
+If nothing was held back, continue. Otherwise, **in routine mode** (no
+interactive prompts) continue as is — the block already logged each file to
+`.sync-log`. Interactively, show the lines and use `AskUserQuestion`:
+
+- "Leave them out" — continue.
+- "Include them" — only for a false positive: re-run the Step 4 copy block,
+  then continue without re-running the scan.
+- "Cancel backup" — **STOP**.
 
 ### Step 6 — Commit only real changes
 
@@ -376,6 +398,7 @@ Settings backup complete.
   Files backed up: <count> (<list of names>)
   Skipped (not found): <list or "none">
   Not a backup target (left in repo): <list or "none">
+  Held back (possible secrets): <Step 5 lines or "none">
   Commit: <short hash> — <commit message>, or "none — no changes"
   Pushed: yes/no remote/failed
 ```
